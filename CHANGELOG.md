@@ -10,11 +10,19 @@ Branch: `updates-request-25-09`
 
 ### Adicionado
 - Na aba **Destinatários** do grupo de transmissão, cada cliente pode selecionar um **grupo do GLPI**: os e-mails padrão dos usuários ativos do grupo são somados aos e-mails digitados, lidos no momento do envio (entrar ou sair do grupo vale para o próximo envio). Usuários do grupo sem e-mail são registrados no log do cron.
+- Nova janela de dados **Intervalo de dias (mês anterior até mês vigente)** no agendamento do grupo de transmissão: o relatório cobre do dia X do mês anterior até o dia Y do mês do envio (ex.: 16/10 a 15/11, ou 05/10 a 10/11). Dias além do fim do mês são ajustados para o último dia; o formulário mostra o período que um envio feito hoje cobriria.
+
+- Novo layout de PDF com a identidade visual Mindworks (modelo de `docs/email_tamplates`) para **Horas por Cliente**, **Relatório Comercial SLA** e **Dashboard de Chamados** (este em paisagem, com as colunas escolhidas na tela): faixa com o degradê azul → marinho, logo branca, selo do período e rodapé com a logo azul. O PDF de SLA ganhou os gráficos **SLA de Solução** e **Tipo do Chamado** e a coluna **SLA** (No prazo / Violado) na tabela de chamados; o de Horas por Cliente ganhou o card **Consumo**. Arquivos baixados: `relatorio-comercial-sla-{id}.pdf` e `relatorio-horas-por-cliente.pdf`.
 
 ### Migração
+- Versão do plugin elevada para **1.4.0**, para que o GLPI ofereça a atualização e crie as colunas abaixo (sem isso, o dia inicial/final do intervalo não era salvo e o envio usava 01 a 31).
 - Nova coluna `groups_id` nos clientes do grupo (padrão 0 = nenhum grupo).
+- Novas colunas `window_start_day` (padrão 16) e `window_end_day` (padrão 15) nos grupos de transmissão.
 
 ### Alterado
+- **Dashboard de Chamados**: a **Abertura** (coluna e filtro de período) passa a usar `glpi_tickets.date`, o mesmo campo do relatório por cliente e das queries do n8n, para que a mesma Abertura não saia diferente entre os relatórios. A coluna **Data do Chamado** foi removida por ficar idêntica à Abertura (quem a tinha selecionada não é afetado: chaves de coluna desconhecidas são ignoradas).
+- **Relatório Geral (horas contratadas × trabalhadas)**: a tela e o PDF listam apenas clientes com contrato que tiveram chamado no período; clientes sem chamado ficam fora e suas horas contratadas não entram no total nem no % total (como o `t3 NATURAL JOIN t4` do fluxo n8n). Contrato com 0 hora é listado quando há chamado e não gera mais divisão por zero (0% sem horas trabalhadas, 100% com horas trabalhadas). O envio por e-mail continua incluindo todos os clientes com contrato. Comando `plugins:relatorioglpicomercial:seed_zero_contract` cria um cliente de exemplo.
+- Corpo padrão do e-mail do relatório comercial (`templates/mail/default_body_comercial.html`) substituído pelo layout Mindworks de `docs/email_body/MINDWORKS_EMAIL_Relatório_Suporte_Especializado_body.html`: topo marinho com linha ciano, tabela de identificação (cliente, período, horas, utilização, gerado em) e rodapé azul com a logo.
 - O seed de dados de demonstração (`plugins:relatorioglpicomercial:seed_demo_data`) passa a gerar os chamados dentro de um único mês (opção `--month=AAAA-MM`, padrão: mês atual), sem datas no futuro. Inclui cliente com utilização acima de 100%, origens, localizações, status variados, SLAs de atendimento/solução no prazo e violados e notas de satisfação.
 
 ## [1.3.0] - 2026-10-23

@@ -68,7 +68,14 @@ abertos no período) e o percentual de utilização. O percentual é colorido:
 | 80% a 99%  | amarelo  |
 | >= 100%    | vermelho |
 
-Entidades sem contrato com horas e entidades cujo nome completo contém
+Só aparecem os clientes com contrato **que tiveram chamado aberto no período**.
+Cliente sem chamado no período fica fora da lista e suas horas contratadas não
+entram no total nem no percentual total (mesmo comportamento do `NATURAL JOIN`
+do fluxo n8n original). Contratos com 0 hora são listados quando há chamado
+(qualquer hora trabalhada conta como 100% de utilização). O envio automático por
+e-mail não é afetado: todo cliente com contrato continua recebendo o resumo.
+
+Entidades sem nenhum contrato e entidades cujo nome completo contém
 `INATIVOS` não entram no relatório.
 
 ### Dashboard de Chamados
@@ -84,10 +91,9 @@ status e analista (todos opcionais, exceto o período). Ele mostra:
 - tabela **Chamados**, com uma linha por chamado e analista.
 
 Entram no painel os chamados com tarefas apontadas no período (data da tarefa)
-**ou** abertos no período. No filtro, a data de abertura é `date_creation`, com
-`date` como alternativa nos chamados antigos em que ela é nula. As colunas
-**Abertura** (`date_creation`) e **Data do Chamado** (`date`) são independentes e
-mostram cada campo como está. "Horas Apontadas Período" soma só as
+**ou** abertos no período. A data de abertura, no filtro e na coluna
+**Abertura**, é `glpi_tickets.date` — a mesma usada pelo relatório por cliente,
+então a Abertura é idêntica nos dois relatórios. "Horas Apontadas Período" soma só as
 tarefas do analista dentro do período; "Total Horas Apontadas" é o tempo total
 do chamado.
 
