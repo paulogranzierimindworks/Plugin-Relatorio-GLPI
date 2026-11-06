@@ -13,7 +13,7 @@ namespace GlpiPlugin\Relatorioglpicomercial;
 
 /**
  * KPI cards and donut panels drawn through TCPDF's native API, shared by the
- * on-screen report PDFs ({@see ReportPdfDocument}) and the email attachment
+ * on-screen report PDFs ({@see BrandReportPdfDocument}) and the email attachment
  * ({@see AttachmentPdfDocument}). Each document only supplies its brand color.
  *
  * Must be used by a TCPDF subclass.

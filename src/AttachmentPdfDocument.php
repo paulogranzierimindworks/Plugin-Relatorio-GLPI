@@ -12,7 +12,6 @@
 namespace GlpiPlugin\Relatorioglpicomercial;
 
 use GLPIPDF;
-use Plugin;
 
 /**
  * A4 landscape document with the chrome of the Mindworks report template
@@ -50,10 +49,8 @@ class AttachmentPdfDocument extends GLPIPDF
     /** Reach of the cover's left glow (500px box shifted by half, blurred by 120px). */
     private const COVER_GLOW_WIDTH = 110.0;
 
-    private const LOGO_FILE  = '/templates/pdf/attachment/mindworks-logo.svg';
     private const LOGO_COLOR = '#005295';
-    /** Width / height of the logo's viewBox. */
-    private const LOGO_RATIO = 204.721 / 28.571;
+    private const LOGO_RATIO = Brand::LOGO_RATIO;
 
     private string $client;
     private string $year;
@@ -62,8 +59,6 @@ class AttachmentPdfDocument extends GLPIPDF
 
     /** The page GLPIPDF's constructor adds is still unused. */
     private bool $fresh = true;
-
-    private static ?string $logo = null;
 
     /**
      * @param bool $starts_with_cover GLPIPDF's constructor already adds (and
@@ -319,24 +314,12 @@ class AttachmentPdfDocument extends GLPIPDF
 
     private function drawLogo(string $color, float $x, float $y, float $width): void
     {
-        $svg = self::logoSvg();
+        $svg = Brand::logoSvg($color);
         if ($svg === '') {
             return;
         }
 
-        $this->ImageSVG('@' . str_replace(self::LOGO_COLOR, $color, $svg), $x, $y, $width, $width / self::LOGO_RATIO);
-    }
-
-    private static function logoSvg(): string
-    {
-        if (self::$logo === null) {
-            $dir = Plugin::getPhpDir('relatorioglpicomercial');
-            /** @phpstan-ignore theCodingMachineSafe.function (a missing logo must not break the PDF) */
-            $svg        = $dir !== false ? @file_get_contents($dir . self::LOGO_FILE) : false;
-            self::$logo = $svg === false ? '' : $svg;
-        }
-
-        return self::$logo;
+        $this->ImageSVG('@' . $svg, $x, $y, $width, $width / self::LOGO_RATIO);
     }
 
     /**

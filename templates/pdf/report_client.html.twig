@@ -1,77 +1,87 @@
 {#
- # PDF-only markup. Kept deliberately flat (no wrapper divs, no border-radius,
- # explicit column widths) because TCPDF's HTML engine only renders simple
- # tables reliably. The page chrome is drawn natively in ReportPdfDocument.
+ # "Relatório Comercial SLA" (PDF only), in the Mindworks palette of
+ # docs/email_tamplates. Kept deliberately flat (no wrapper divs, no
+ # border-radius, explicit column widths) because TCPDF's HTML engine only
+ # renders simple tables reliably. The page chrome, cards and donuts are drawn
+ # natively in BrandReportPdfDocument.
  #}
 <table width="100%" cellpadding="2" cellspacing="0">
   <tr>
-    <td width="100%" style="border-bottom:0.6pt solid #cbd5e1;color:#5b6674;font-size:7.5pt;"><b>CHAMADOS</b></td>
+    <td width="100%" style="border-bottom:0.6pt solid #cbd5e1;color:#005295;font-size:8.5pt;"><b>CHAMADOS</b></td>
   </tr>
 </table>
 
 <table width="100%" cellpadding="3" cellspacing="0" style="font-size:7pt;">
   <thead>
-    <tr style="background-color:#1a3a5c;color:#ffffff;">
-      <th width="5%" align="left">ID</th>
-      <th width="10%" align="left">Tipo</th>
-      <th width="25%" align="left">Título</th>
-      <th width="17%" align="left">Categoria</th>
-      <th width="13%" align="left">Analista</th>
-      <th width="11%" align="left">Solução</th>
-      <th width="11%" align="left">Fechamento</th>
-      <th width="8%" align="right">Horas</th>
+    <tr style="background-color:#005096;color:#ffffff;">
+      <th width="5%" align="center"><b>ID</b></th>
+      <th width="10%" align="center"><b>TIPO</b></th>
+      <th width="20%" align="left"><b>TÍTULO</b></th>
+      <th width="13%" align="left"><b>CATEGORIA</b></th>
+      <th width="11%" align="left"><b>ANALISTA</b></th>
+      <th width="12%" align="center"><b>SOLUÇÃO</b></th>
+      <th width="12%" align="center"><b>FECHAMENTO</b></th>
+      <th width="8%" align="center"><b>SLA</b></th>
+      <th width="9%" align="center"><b>HORAS</b></th>
     </tr>
   </thead>
   <tbody>
     {% for ticket in tickets %}
-    <tr style="background-color:{{ loop.index is odd ? '#ffffff' : '#f7f8fa' }};">
-      <td width="5%" align="left">{{ ticket.id }}</td>
-      <td width="10%" align="left" style="color:{{ ticket.tipo == 'Incidente' ? '#993c1d' : '#185fa5' }};"><b>{{ ticket.tipo }}</b></td>
-      <td width="25%" align="left">{{ ticket.titulo|default('-') }}</td>
-      <td width="17%" align="left">{{ ticket.categoria }}</td>
-      <td width="13%" align="left">{{ ticket.tecnico }}</td>
-      <td width="11%" align="left">{{ ticket.data_solucao_fmt }}</td>
-      <td width="11%" align="left">{{ ticket.data_fechamento_fmt }}</td>
-      <td width="8%" align="right">{{ ticket.tempo_trabalhado_formatado }}</td>
+    {% set violado = ticket.situacao == 'Violação' %}
+    <tr style="background-color:{{ loop.index is odd ? '#ffffff' : '#f9fafb' }};">
+      <td width="5%" align="center" style="border-bottom:0.3pt solid #e2e8f0;color:#005096;"><b>{{ ticket.id }}</b></td>
+      <td width="10%" align="center" style="border-bottom:0.3pt solid #e2e8f0;color:{{ ticket.tipo == 'Incidente' ? '#993c1d' : '#005295' }};"><b>{{ ticket.tipo }}</b></td>
+      <td width="20%" align="left" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ ticket.titulo|default('-') }}</td>
+      <td width="13%" align="left" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ ticket.categoria }}</td>
+      <td width="11%" align="left" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ ticket.tecnico }}</td>
+      <td width="12%" align="center" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ ticket.data_solucao_fmt }}</td>
+      <td width="12%" align="center" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ ticket.data_fechamento_fmt }}</td>
+      <td width="8%" align="center" style="border-bottom:0.3pt solid #e2e8f0;color:{{ violado ? '#c0392b' : '#15803d' }};"><b>{{ violado ? 'Violado' : 'No prazo' }}</b></td>
+      <td width="9%" align="center" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ ticket.tempo_trabalhado_formatado }}</td>
     </tr>
     {% else %}
     <tr>
-      <td width="100%" colspan="8" align="center" style="color:#94a3b8;">Nenhum chamado registrado no período.</td>
+      <td width="100%" colspan="9" align="center" style="color:#94a3b8;">Nenhum chamado registrado no período.</td>
     </tr>
     {% endfor %}
 
-    <tr style="background-color:#1a3a5c;color:#ffffff;">
-      <td width="92%" colspan="7" align="left"><b>Total</b></td>
-      <td width="8%" align="right"><b>{{ total_trabalhado_formatado }}</b></td>
+    <tr style="background-color:#000e27;color:#ffffff;">
+      <td width="91%" colspan="8" align="left"><b>Total</b></td>
+      <td width="9%" align="center"><b>{{ total_trabalhado_formatado }}</b></td>
     </tr>
   </tbody>
 </table>
 
-<br>
+<br><br>
 
 <table width="100%" cellpadding="2" cellspacing="0">
   <tr>
-    <td width="100%" style="border-bottom:0.6pt solid #cbd5e1;color:#5b6674;font-size:7.5pt;"><b>HORAS POR CATEGORIA</b></td>
+    <td width="100%" style="border-bottom:0.6pt solid #cbd5e1;color:#005295;font-size:8.5pt;"><b>HORAS POR CATEGORIA</b></td>
   </tr>
 </table>
 
 <table width="100%" cellpadding="3" cellspacing="0" style="font-size:7.5pt;">
   <thead>
-    <tr style="background-color:#1a3a5c;color:#ffffff;">
-      <th width="80%" align="left">Categoria</th>
-      <th width="20%" align="right">Horas</th>
+    <tr style="background-color:#005096;color:#ffffff;">
+      <th width="80%" align="left"><b>CATEGORIA</b></th>
+      <th width="20%" align="center"><b>HORAS</b></th>
     </tr>
   </thead>
   <tbody>
     {% for category in categories %}
-    <tr style="background-color:{{ loop.index is odd ? '#ffffff' : '#f7f8fa' }};">
-      <td width="80%" align="left">{{ category.categoria }}</td>
-      <td width="20%" align="right">{{ category.tempo_total_formatado }}</td>
+    <tr style="background-color:{{ loop.index is odd ? '#ffffff' : '#f9fafb' }};">
+      <td width="80%" align="left" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ category.categoria }}</td>
+      <td width="20%" align="center" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ category.tempo_total_formatado }}</td>
     </tr>
     {% else %}
     <tr>
       <td width="100%" colspan="2" align="center" style="color:#94a3b8;">Nenhuma categoria no período.</td>
     </tr>
     {% endfor %}
+
+    <tr style="background-color:#000e27;color:#ffffff;">
+      <td width="80%" align="left"><b>Total</b></td>
+      <td width="20%" align="center"><b>{{ total_trabalhado_formatado }}</b></td>
+    </tr>
   </tbody>
 </table>

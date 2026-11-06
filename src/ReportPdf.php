@@ -48,7 +48,6 @@ class ReportPdf
         'localizacao'       => 13,
         'status'            => 9,
         'abertura'          => 14,
-        'data'              => 14,
         'atualizacao'       => 14,
         'tempo_atendimento' => 14,
         'solucao'           => 14,
@@ -68,21 +67,26 @@ class ReportPdf
         string $date_end
     ): void {
         $pdf = self::buildClientReport($entity, $tickets, $categories, $date_start, $date_end);
-        $pdf->Output('relatorio-cliente-' . $entity['id'] . '.pdf', 'D');
+        $pdf->Output('relatorio-comercial-sla-' . $entity['id'] . '.pdf', 'D');
     }
 
-    private static function buildClientReport(
+    /**
+     * "Relatório Comercial SLA" with the Mindworks chrome: KPI cards, the SLA
+     * and ticket-type donuts, the ticket table (with its SLA situation) and
+     * the hours per category.
+     */
+    public static function buildClientReport(
         array $entity,
         array $tickets,
         array $categories,
         string $date_start,
         string $date_end
-    ): ReportPdfDocument {
+    ): BrandReportPdfDocument {
         $data = ReportRenderer::prepareClientData($entity, $tickets, $categories, $date_start, $date_end);
 
         $heading = (string) ($entity['name'] ?? '');
-        $pdf     = new ReportPdfDocument(
-            self::EYEBROW,
+        $pdf     = new BrandReportPdfDocument(
+            self::EYEBROW . ' · SLA',
             $heading !== '' ? $heading : 'Cliente',
             self::formatPeriod($data),
             $data['generated_at']
@@ -95,6 +99,8 @@ class ReportPdf
             ['label' => 'Violações', 'value' => (string) $data['violacoes'], 'color' => $data['violacoes_cor']],
         ]);
 
+        $pdf->drawDonutPanels(self::clientPanels($tickets));
+
         $pdf->writeBody(
             TemplateRenderer::getInstance()->render('@relatorioglpicomercial/pdf/report_client.html.twig', $data)
         );
@@ -104,9 +110,18 @@ class ReportPdf
 
     public static function streamGeneralReport(array $rows, string $date_start, string $date_end): void
     {
+        self::buildGeneralReport($rows, $date_start, $date_end)->Output('relatorio-horas-por-cliente.pdf', 'D');
+    }
+
+    /**
+     * "Horas por Cliente" with the Mindworks chrome: KPI cards and the
+     * contracted x worked hours of each client.
+     */
+    public static function buildGeneralReport(array $rows, string $date_start, string $date_end): BrandReportPdfDocument
+    {
         $data = ReportRenderer::prepareGeneralData($rows, $date_start, $date_end);
 
-        $pdf = new ReportPdfDocument(
+        $pdf = new BrandReportPdfDocument(
             self::EYEBROW,
             'Horas por Cliente',
             self::formatPeriod($data),
@@ -117,13 +132,51 @@ class ReportPdf
             ['label' => 'Clientes', 'value' => (string) count($rows)],
             ['label' => 'Contratadas', 'value' => $data['total_contratadas_fmt']],
             ['label' => 'Trabalhadas', 'value' => $data['total_trabalhadas_fmt']],
+            [
+                'label' => 'Consumo',
+                'value' => $data['total_percentual_fmt'] . '%',
+                'color' => ReportRenderer::usageColor((float) $data['total_percentual']),
+            ],
         ]);
 
         $pdf->writeBody(
             TemplateRenderer::getInstance()->render('@relatorioglpicomercial/pdf/report_general.html.twig', $data)
         );
 
-        $pdf->Output('relatorio-geral.pdf', 'D');
+        return $pdf;
+    }
+
+    /**
+     * Donuts of the client report: solution SLA and ticket type.
+     *
+     * @param list<array<string, mixed>> $tickets rows from Report::getTicketsForEntity()
+     * @return list<array{title: string, caption: string, series: list<array{label: string, value: int, pct: string, color: string}>}>
+     */
+    public static function clientPanels(array $tickets): array
+    {
+        $sla  = ['No prazo' => 0, 'Violado' => 0];
+        $tipo = ['Requisição' => 0, 'Incidente' => 0];
+        foreach ($tickets as $ticket) {
+            $sla[($ticket['situacao'] ?? '') === 'Violação' ? 'Violado' : 'No prazo']++;
+            $tipo[($ticket['tipo'] ?? '') === 'Incidente' ? 'Incidente' : 'Requisição']++;
+        }
+
+        $series = static fn (array $counts, array $colors): array => $tickets === []
+            ? []
+            : DashboardRenderer::series($counts, $colors);
+
+        return [
+            [
+                'title'   => 'SLA de Solução',
+                'caption' => 'chamados',
+                'series'  => $series($sla, ['No prazo' => '#15803d', 'Violado' => self::COLOR_ALERT]),
+            ],
+            [
+                'title'   => 'Tipo do Chamado',
+                'caption' => 'chamados',
+                'series'  => $series($tipo, ['Requisição' => '#005295', 'Incidente' => '#6be3f7']),
+            ],
+        ];
     }
 
     /**
@@ -144,11 +197,11 @@ class ReportPdf
      * @param list<array<string, mixed>> $rows    rows from DashboardReport::getRows()
      * @param list<string>               $visible column keys, see DashboardColumns
      */
-    private static function buildDashboardReport(array $rows, string $date_start, string $date_end, array $visible): ReportPdfDocument
+    public static function buildDashboardReport(array $rows, string $date_start, string $date_end, array $visible): BrandReportPdfDocument
     {
         $data = DashboardRenderer::prepareData($rows, $date_start, $date_end);
 
-        $pdf = new ReportPdfDocument(
+        $pdf = new BrandReportPdfDocument(
             self::EYEBROW,
             'Dashboard de Chamados',
             self::formatPeriod($data),
