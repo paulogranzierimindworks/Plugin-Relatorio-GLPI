@@ -70,6 +70,9 @@ if (!array_key_exists($window_type, ReportScheduler::getWindowTypes())) {
     [
         'window_type' => $window_type,
         'window_days' => max(1, min(365, (int) ($_POST['window_days'] ?? $group->fields['window_days']))),
+        // resolveWindow() clamps these to the month length.
+        'window_start_day' => (int) ($_POST['window_start_day'] ?? $group->fields['window_start_day'] ?? 1),
+        'window_end_day'   => (int) ($_POST['window_end_day'] ?? $group->fields['window_end_day'] ?? 31),
     ],
     new DateTimeImmutable()
 );

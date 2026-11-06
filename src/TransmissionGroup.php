@@ -102,7 +102,9 @@ class TransmissionGroup extends CommonDBTM
             'send_day'          => 1,
             'window_type'       => ReportScheduler::WINDOW_PREVIOUS_MONTH,
             'window_days'       => 30,
-            'subject'           => self::DEFAULT_SUBJECTS[self::REPORT_COMERCIAL],
+            'window_start_day'  => 16,
+            'window_end_day'    => 15,
+            'subject'         => self::DEFAULT_SUBJECTS[self::REPORT_COMERCIAL],
             'body_html'         => '',
             'attachment_config' => '',
         ];
@@ -170,6 +172,9 @@ class TransmissionGroup extends CommonDBTM
                 // are valid ways of saying "the last day of the month".
                 'send_day'     => [1, 31],
                 'window_days'  => [1, 365],
+                // Clamped to the month length when the window is resolved.
+                'window_start_day' => [1, 31],
+                'window_end_day'   => [1, 31],
             ] as $field => [$min, $max]
         ) {
             if (array_key_exists($field, $input)) {
@@ -224,7 +229,8 @@ class TransmissionGroup extends CommonDBTM
 
     /**
      * Values ready to feed {@see ReportScheduler}: it only expects
-     * frequency/send_hour/send_weekday/send_day/window_type/window_days, which
+     * frequency/send_hour/send_weekday/send_day/window_type/window_days/
+     * window_start_day/window_end_day, which
      * this group's own fields already name identically.
      *
      * @return array<string, mixed>
@@ -531,6 +537,31 @@ class TransmissionGroup extends CommonDBTM
         echo "<label class='form-label'>" . __s('Quantidade de dias', 'relatorioglpicomercial') . "</label>";
         echo "<input type='number' class='form-control' name='window_days' min='1' max='365' value='" . htmlescape((string) $this->fields['window_days']) . "'>";
         echo "</div>";
+
+        // Columns created by a later migration may still be missing until the
+        // plugin is updated: fall back to the defaults instead of a warning.
+        $defaults = self::getDefaults();
+        echo "<div class='col-md-6' id='relatoriotransmissiongroup-dayrange'>";
+        echo "<div class='row'>";
+        echo "<div class='col-6'>";
+        echo "<label class='form-label'>" . __s('Do dia (mês anterior)', 'relatorioglpicomercial') . "</label>";
+        \Dropdown::showFromArray('window_start_day', $days, [
+            'value'     => $this->fields['window_start_day'] ?? $defaults['window_start_day'],
+            'on_change' => 'plugin_relatorioglpicomercial_updateDayRange();',
+        ]);
+        echo "</div>";
+        echo "<div class='col-6'>";
+        echo "<label class='form-label'>" . __s('Até o dia (mês vigente)', 'relatorioglpicomercial') . "</label>";
+        \Dropdown::showFromArray('window_end_day', $days, [
+            'value'     => $this->fields['window_end_day'] ?? $defaults['window_end_day'],
+            'on_change' => 'plugin_relatorioglpicomercial_updateDayRange();',
+        ]);
+        echo "</div>";
+        echo "</div>";
+        echo "<div class='form-hint'>"
+            . __s('Os meses são relativos à data do envio. Dias 29 a 31 são ajustados para o último dia do mês.', 'relatorioglpicomercial')
+            . " <span id='relatoriotransmissiongroup-dayrange-example'></span></div>";
+        echo "</div>";
         echo "</div>";
 
         echo "</div></div>";
@@ -734,6 +765,25 @@ function plugin_relatorioglpicomercial_toggleFrequency(value) {
 
 function plugin_relatorioglpicomercial_toggleWindow(value) {
     document.getElementById('relatoriotransmissiongroup-windowdays').style.display = (value === 'last_n_days') ? '' : 'none';
+    document.getElementById('relatoriotransmissiongroup-dayrange').style.display   = (value === 'day_range') ? '' : 'none';
+    plugin_relatorioglpicomercial_updateDayRange();
+}
+
+// Same rule as ReportScheduler::resolveWindow(), shown for a send made today.
+function plugin_relatorioglpicomercial_updateDayRange() {
+    var start = parseInt(document.querySelector('[name="window_start_day"]').value, 10);
+    var end   = parseInt(document.querySelector('[name="window_end_day"]').value, 10);
+    var today = new Date();
+    var y = today.getFullYear(), m = today.getMonth();
+    var lastOf = function (year, month) { return new Date(year, month + 1, 0).getDate(); };
+    var from = new Date(y, m - 1, 1);
+    from.setDate(Math.min(start, lastOf(from.getFullYear(), from.getMonth())));
+    var to = new Date(y, m, Math.min(end, lastOf(y, m)));
+    var fmt = function (d) {
+        return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+    };
+    document.getElementById('relatoriotransmissiongroup-dayrange-example').textContent
+        = 'Se enviado hoje: ' + fmt(from) + ' a ' + fmt(to) + '.';
 }
 
 function plugin_relatorioglpicomercial_toggleReportType(value) {

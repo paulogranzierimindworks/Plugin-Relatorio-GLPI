@@ -161,6 +161,50 @@ class ReportSchedulerTest extends TestCase
         );
     }
 
+    public function testWindowDayRangeSpansPreviousToCurrentMonth(): void
+    {
+        $now = new DateTimeImmutable('2026-11-16 08:00:00');
+
+        $this->assertSame(
+            ['2026-10-16', '2026-11-15'],
+            ReportScheduler::resolveWindow($this->config([
+                'window_type'      => ReportScheduler::WINDOW_DAY_RANGE,
+                'window_start_day' => 16,
+                'window_end_day'   => 15,
+            ]), $now)
+        );
+
+        $this->assertSame(
+            ['2026-10-05', '2026-11-10'],
+            ReportScheduler::resolveWindow($this->config([
+                'window_type'      => ReportScheduler::WINDOW_DAY_RANGE,
+                'window_start_day' => 5,
+                'window_end_day'   => 10,
+            ]), $now)
+        );
+    }
+
+    public function testWindowDayRangeClampsToMonthLength(): void
+    {
+        $config = $this->config([
+            'window_type'      => ReportScheduler::WINDOW_DAY_RANGE,
+            'window_start_day' => 31,
+            'window_end_day'   => 31,
+        ]);
+
+        // Sent on the 31st of March: February has 28 days, March has 31.
+        $this->assertSame(
+            ['2026-02-28', '2026-03-31'],
+            ReportScheduler::resolveWindow($config, new DateTimeImmutable('2026-03-31 08:00:00'))
+        );
+
+        // Sent in January: the previous month is December of the year before.
+        $this->assertSame(
+            ['2025-12-31', '2026-01-31'],
+            ReportScheduler::resolveWindow($config, new DateTimeImmutable('2026-01-02 08:00:00'))
+        );
+    }
+
     public function testRenderTemplateResolvesOnlyKnownPlaceholders(): void
     {
         $variables = ['cliente' => 'ACME', 'percentual' => '82.5'];
@@ -192,6 +236,8 @@ class ReportSchedulerTest extends TestCase
             'send_day'    => 0,
             'window_type' => 'whatever',
             'window_days' => 5000,
+            'window_start_day' => 0,
+            'window_end_day'   => 45,
         ]);
 
         $this->assertIsArray($validated);
@@ -200,6 +246,8 @@ class ReportSchedulerTest extends TestCase
         $this->assertSame(23, $validated['send_hour']);
         $this->assertSame(1, $validated['send_day']);
         $this->assertSame(365, $validated['window_days']);
+        $this->assertSame(1, $validated['window_start_day']);
+        $this->assertSame(31, $validated['window_end_day']);
     }
 
     public function testPrepareInputForUpdateRejectsBlankName(): void

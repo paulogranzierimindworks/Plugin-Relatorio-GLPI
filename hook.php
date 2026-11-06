@@ -144,6 +144,8 @@ function plugin_relatorioglpicomercial_install(): bool
                 `send_day` tinyint unsigned NOT NULL DEFAULT '1',
                 `window_type` varchar(20) NOT NULL DEFAULT 'previous_month',
                 `window_days` smallint unsigned NOT NULL DEFAULT '30',
+                `window_start_day` tinyint unsigned NOT NULL DEFAULT '16',
+                `window_end_day` tinyint unsigned NOT NULL DEFAULT '15',
                 `subject` varchar(255) NOT NULL DEFAULT '',
                 `body_html` text,
                 `attachment_config` text,
@@ -265,6 +267,13 @@ function plugin_relatorioglpicomercial_install(): bool
     // 1.4.0: GLPI group whose members' e-mails are added to a client's recipients.
     $migration->addField(TransmissionGroupEntity::TABLE, 'groups_id', "int unsigned NOT NULL DEFAULT '0'", [
         'after' => 'emails',
+    ]);
+    // Data window "from day X of the previous month to day Y of the current one".
+    $migration->addField('glpi_plugin_relatorioglpicomercial_transmissiongroups', 'window_start_day', "tinyint unsigned NOT NULL DEFAULT '16'", [
+        'after' => 'window_days',
+    ]);
+    $migration->addField('glpi_plugin_relatorioglpicomercial_transmissiongroups', 'window_end_day', "tinyint unsigned NOT NULL DEFAULT '15'", [
+        'after' => 'window_start_day',
     ]);
     $previous = 'last_sent_period';
     foreach (AttachmentConfig::ENTITY_FIELDS as $field) {

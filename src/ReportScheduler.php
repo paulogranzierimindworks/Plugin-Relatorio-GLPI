@@ -40,6 +40,8 @@ class ReportScheduler
     public const WINDOW_CURRENT_MONTH  = 'current_month';
     public const WINDOW_PREVIOUS_MONTH = 'previous_month';
     public const WINDOW_LAST_N_DAYS    = 'last_n_days';
+    /** From a day of the previous month up to a day of the current month (e.g. 16/10 → 15/11). */
+    public const WINDOW_DAY_RANGE      = 'day_range';
 
     /**
      * @return array<string, string>
@@ -62,6 +64,7 @@ class ReportScheduler
             self::WINDOW_CURRENT_MONTH  => __('Mês vigente', 'relatorioglpicomercial'),
             self::WINDOW_PREVIOUS_MONTH => __('Mês anterior', 'relatorioglpicomercial'),
             self::WINDOW_LAST_N_DAYS    => __('Últimos N dias', 'relatorioglpicomercial'),
+            self::WINDOW_DAY_RANGE      => __('Intervalo de dias (mês anterior até mês vigente)', 'relatorioglpicomercial'),
         ];
     }
 
@@ -154,6 +157,19 @@ class ReportScheduler
                 return [
                     $now->modify('-' . ($days - 1) . ' days')->format('Y-m-d'),
                     $now->format('Y-m-d'),
+                ];
+
+            case self::WINDOW_DAY_RANGE:
+                // A day beyond the month length falls back to its last day, so
+                // "from the 31st" still works when the previous month is February.
+                $previous  = $now->modify('first day of last month');
+                // Fallbacks match TransmissionGroup::getDefaults() and the form.
+                $start_day = min(max(1, (int) ($config['window_start_day'] ?? 16)), (int) $previous->format('t'));
+                $end_day   = min(max(1, (int) ($config['window_end_day'] ?? 15)), (int) $now->format('t'));
+
+                return [
+                    $previous->format('Y-m-') . sprintf('%02d', $start_day),
+                    $now->format('Y-m-') . sprintf('%02d', $end_day),
                 ];
 
             default:
