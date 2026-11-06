@@ -48,29 +48,30 @@
    </div>
 
    <div class="table-responsive">
-      <table class="table table-hover card-table">
+      <table class="table table-hover card-table" id="rgc-general-table">
          <thead>
             <tr>
-               <th>{{ __('Cliente', 'relatorioglpicomercial') }}</th>
-               <th class="text-end">{{ __('Contratadas', 'relatorioglpicomercial') }}</th>
-               <th class="text-end">{{ __('Trabalhadas', 'relatorioglpicomercial') }}</th>
-               <th class="text-end">{{ __('Consumo', 'relatorioglpicomercial') }}</th>
+               <th class="rgc-sortable" data-sort-type="text" role="button" tabindex="0" aria-sort="none">{{ __('Cliente', 'relatorioglpicomercial') }}<span class="rgc-sort-icon ms-1"></span></th>
+               <th class="rgc-sortable text-end" data-sort-type="num" role="button" tabindex="0" aria-sort="none">{{ __('Contratadas', 'relatorioglpicomercial') }}<span class="rgc-sort-icon ms-1"></span></th>
+               <th class="rgc-sortable text-end" data-sort-type="num" role="button" tabindex="0" aria-sort="none">{{ __('Trabalhadas', 'relatorioglpicomercial') }}<span class="rgc-sort-icon ms-1"></span></th>
+               <th class="rgc-sortable text-end" data-sort-type="num" role="button" tabindex="0" aria-sort="none">{{ __('Consumo', 'relatorioglpicomercial') }}<span class="rgc-sort-icon ms-1"></span></th>
                <th class="d-none d-md-table-cell" style="width: 14%;"></th>
             </tr>
          </thead>
          <tbody>
             {% for row in rows %}
                <tr>
-                  <td>
+                  <td data-sort-value="{{ row.nome|lower }}">
                      {% if can_link_item %}
                         <a href="{{ 'Entity'|itemtype_form_path(row.entities_id) }}">{{ row.nome }}</a>
                      {% else %}
                         {{ row.nome }}
                      {% endif %}
+                     {% if row.contrato %}<span class="text-secondary small ms-1">— {{ row.contrato }}</span>{% endif %}
                   </td>
-                  <td class="text-end text-nowrap">{{ row.horas_contratadas_fmt }}</td>
-                  <td class="text-end text-nowrap">{{ row.horas_trabalhadas_fmt }}</td>
-                  <td class="text-end text-nowrap fw-bold {{ row.percentual_css }}">{{ row.percentual_fmt }}%</td>
+                  <td class="text-end text-nowrap" data-sort-value="{{ row.horas_contratadas }}">{{ row.horas_contratadas_fmt }}</td>
+                  <td class="text-end text-nowrap" data-sort-value="{{ row.horas_trabalhadas }}">{{ row.horas_trabalhadas_fmt }}</td>
+                  <td class="text-end text-nowrap fw-bold {{ row.percentual_css }}" data-sort-value="{{ row.percentual }}">{{ row.percentual_fmt }}%</td>
                   <td class="d-none d-md-table-cell">
                      <div class="progress progress-sm" role="progressbar"
                           aria-valuenow="{{ row.percentual_fmt }}" aria-valuemin="0" aria-valuemax="100"
@@ -100,6 +101,65 @@
       </table>
    </div>
 </div>
+
+<style>
+   #rgc-general-table th.rgc-sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+   #rgc-general-table th.rgc-sortable:hover { background-color: var(--tblr-bg-surface-secondary, rgba(0, 0, 0, .04)); }
+   #rgc-general-table th[aria-sort="ascending"] .rgc-sort-icon::after { content: "\25B2"; font-size: .7em; }
+   #rgc-general-table th[aria-sort="descending"] .rgc-sort-icon::after { content: "\25BC"; font-size: .7em; }
+   #rgc-general-table th[aria-sort="none"] .rgc-sort-icon::after { content: "\21C5"; font-size: .8em; opacity: .4; }
+</style>
+<script>
+   (function () {
+      var table = document.getElementById('rgc-general-table');
+      if (!table || table.getAttribute('data-sort-ready')) {
+         return;
+      }
+      table.setAttribute('data-sort-ready', '1');
+
+      var tbody = table.tBodies[0];
+      var headers = Array.prototype.slice.call(table.querySelectorAll('th.rgc-sortable'));
+
+      function sortBy(th) {
+         var index = th.cellIndex;
+         var numeric = th.getAttribute('data-sort-type') === 'num';
+         var dir = th.getAttribute('aria-sort') === 'ascending' ? -1 : 1;
+
+         headers.forEach(function (h) { h.setAttribute('aria-sort', 'none'); });
+         th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
+
+         var rows = Array.prototype.slice.call(tbody.rows).filter(function (r) {
+            return r.cells.length > index && r.cells[index].hasAttribute('data-sort-value');
+         });
+         if (rows.length < 2) {
+            return;
+         }
+
+         function value(row) {
+            var v = row.cells[index].getAttribute('data-sort-value');
+            return numeric ? parseFloat(v) || 0 : v;
+         }
+
+         rows.sort(function (a, b) {
+            var va = value(a);
+            var vb = value(b);
+            var cmp = numeric ? va - vb : String(va).localeCompare(String(vb), undefined, {numeric: true});
+            return cmp * dir;
+         });
+         rows.forEach(function (r) { tbody.appendChild(r); });
+      }
+
+      headers.forEach(function (th) {
+         th.addEventListener('click', function () { sortBy(th); });
+         th.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+               e.preventDefault();
+               sortBy(th);
+            }
+         });
+      });
+   })();
+</script>
 
 <p class="text-secondary small text-nowrap">
    {{ __('Gerado automaticamente em', 'relatorioglpicomercial') }} {{ generated_at }}

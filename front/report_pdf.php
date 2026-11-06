@@ -36,7 +36,7 @@ if ($tipo === 'cliente') {
 
     ReportPdf::streamClientReport($entity, $tickets, $categories, $date_start, $date_end);
 } elseif ($tipo === 'geral') {
-    $rows = Report::getGeneralReport($date_start, $date_end);
+    $rows = Report::getGeneralReport($date_start, $date_end, true, true);
 
     ReportPdf::streamGeneralReport($rows, $date_start, $date_end);
 } else {

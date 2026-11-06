@@ -127,7 +127,13 @@ class ReportRenderer
     public static function prepareGeneralData(array $rows, string $date_start, string $date_end): array
     {
         $total_contratadas = array_sum(array_column($rows, 'horas_contratadas'));
-        $total_trabalhadas = array_sum(array_column($rows, 'horas_trabalhadas'));
+        // One row per contract repeats the entity's worked hours on each of its
+        // rows: count them once per entity in the total.
+        $worked_by_entity = [];
+        foreach ($rows as $row) {
+            $worked_by_entity[$row['entities_id']] = $row['horas_trabalhadas'];
+        }
+        $total_trabalhadas = array_sum($worked_by_entity);
 
         $rows = array_map(static function (array $row): array {
             $row['horas_contratadas_fmt'] = self::formatHours($row['horas_contratadas']);

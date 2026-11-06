@@ -178,14 +178,19 @@ class Report
 
     /**
      * The entities the general report covers: those with at least one contract
-     * worth some hours, excluding the "INATIVOS" branch.
+     * (including contracts with 0 hours), excluding the "INATIVOS" branch.
      *
      * Shared by getGeneralReport() and by the scheduled-email configuration
      * page, which lists exactly the same clients.
      *
-     * @return array<int, array{entities_id: int, nome: string, horas_contratadas: float}>
+     * By default the contracted hours of all contracts of an entity are summed
+     * into a single row. With $per_contract, each contract gets its own row
+     * (an entity with 2 contracts appears twice); "contrato" then carries the
+     * contract name when the entity has more than one, '' otherwise.
+     *
+     * @return array<int, array{entities_id: int, nome: string, horas_contratadas: float, contrato?: string}>
      */
-    public static function getEntitiesWithContract(): array
+    public static function getEntitiesWithContract(bool $per_contract = false): array
     {
         global $DB;
 
@@ -200,25 +205,55 @@ class Report
             $names[(int) $entity['id']] = $entity['completename'];
         }
 
-        $contracted = [];
-        foreach ($DB->request(['SELECT' => ['entities_id', 'num'], 'FROM' => 'glpi_contracts']) as $contract) {
-            $entities_id = (int) $contract['entities_id'];
-            $contracted[$entities_id] = ($contracted[$entities_id] ?? 0) + (float) $contract['num'];
+        // One entry per contract: [entities_id, contract name, contracted hours].
+        $contracts = [];
+        foreach (
+            $DB->request([
+                'SELECT' => ['id', 'entities_id', 'name', 'num'],
+                'FROM'   => 'glpi_contracts',
+                'ORDER'  => 'id',
+            ]) as $contract
+        ) {
+            $contracts[] = [
+                (int) $contract['entities_id'],
+                trim((string) $contract['name']),
+                (float) $contract['num'],
+            ];
         }
 
+        if (!$per_contract) {
+            $summed = [];
+            foreach ($contracts as [$entities_id, , $num]) {
+                $summed[$entities_id] = ($summed[$entities_id] ?? 0) + $num;
+            }
+            $contracts = [];
+            foreach ($summed as $entities_id => $num) {
+                $contracts[] = [$entities_id, '', $num];
+            }
+        }
+
+        $per_entity = array_count_values(array_column($contracts, 0));
+
         $result = [];
-        foreach ($contracted as $entities_id => $horas_contratadas) {
-            if ($horas_contratadas <= 0 || !isset($names[$entities_id])) {
+        foreach ($contracts as [$entities_id, $contract_name, $horas_contratadas]) {
+            // Contracts with 0 hours are kept: active clients without a
+            // contracted-hours allowance must still show up in the report.
+            if ($horas_contratadas < 0 || !isset($names[$entities_id])) {
                 continue;
             }
             $segments = explode('>', $names[$entities_id]);
-            $result[] = [
+            $row = [
                 'entities_id'       => $entities_id,
                 'nome'              => trim(end($segments)),
                 'horas_contratadas' => $horas_contratadas,
             ];
+            if ($per_contract) {
+                $row['contrato'] = $per_entity[$entities_id] > 1 ? $contract_name : '';
+            }
+            $result[] = $row;
         }
 
+        // Stable sort (PHP 8+): contracts of one entity keep their id order.
         usort($result, static fn (array $a, array $b): int => $a['entities_id'] <=> $b['entities_id']);
 
         return $result;
@@ -278,15 +313,25 @@ class Report
      * Entities with an active contract, contracted vs. worked hours in the
      * given period, and the resulting percentage.
      *
+     * With $only_with_tickets, entities without any ticket opened in the period
+     * are left out (the on-screen/PDF general report); their contracted hours
+     * then do not count in the totals either. The scheduled e-mails keep the
+     * default (false), so every client with a contract still gets its summary.
+     *
+     * With $per_contract, one row per contract instead of one per entity: a
+     * client with 2 contracts appears twice, each row carrying the entity's
+     * full worked hours (tickets are not tied to a contract).
+     *
      * @return array<int, array{
      *     entities_id: int,
      *     nome: string,
+     *     contrato?: string,
      *     horas_contratadas: float,
      *     horas_trabalhadas: float,
      *     percentual: float,
      * }>
      */
-    public static function getGeneralReport(string $date_start, string $date_end): array
+    public static function getGeneralReport(string $date_start, string $date_end, bool $only_with_tickets = false, bool $per_contract = false): array
     {
         global $DB;
 
@@ -312,11 +357,20 @@ class Report
         }
 
         $result = [];
-        foreach (self::getEntitiesWithContract() as $entity) {
+        foreach (self::getEntitiesWithContract($per_contract) as $entity) {
+            if ($only_with_tickets && !isset($worked[$entity['entities_id']])) {
+                continue;
+            }
             $horas_trabalhadas = $worked[$entity['entities_id']] ?? 0.0;
+            // No contracted hours: any worked time counts as full (100%) usage.
+            if ($entity['horas_contratadas'] > 0) {
+                $percentual = ($horas_trabalhadas / $entity['horas_contratadas']) * 100;
+            } else {
+                $percentual = $horas_trabalhadas > 0 ? 100.0 : 0.0;
+            }
             $result[] = $entity + [
                 'horas_trabalhadas' => $horas_trabalhadas,
-                'percentual'        => ($horas_trabalhadas / $entity['horas_contratadas']) * 100,
+                'percentual'        => $percentual,
             ];
         }
 

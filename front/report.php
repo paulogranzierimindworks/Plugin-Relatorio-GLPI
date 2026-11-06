@@ -90,7 +90,7 @@ if (!$has_valid_dates) {
 
         echo ReportRenderer::renderClientReport($entity, $tickets, $categories, $date_start, $date_end, $pdf_url);
     } else {
-        $rows = Report::getGeneralReport($date_start, $date_end);
+        $rows = Report::getGeneralReport($date_start, $date_end, true, true);
 
         echo ReportRenderer::renderGeneralReport($rows, $date_start, $date_end, $pdf_url);
     }
