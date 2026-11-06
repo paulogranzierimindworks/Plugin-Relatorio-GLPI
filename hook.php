@@ -264,7 +264,7 @@ function plugin_relatorioglpicomercial_install(): bool
     $migration->addField('glpi_plugin_relatorioglpicomercial_transmissiongroups', 'attachment_config', 'text', [
         'after' => 'body_html',
     ]);
-    // 1.4.0: GLPI group whose members' e-mails are added to a client's recipients.
+    // 2.2.0: GLPI group whose members' e-mails are added to a client's recipients.
     $migration->addField(TransmissionGroupEntity::TABLE, 'groups_id', "int unsigned NOT NULL DEFAULT '0'", [
         'after' => 'emails',
     ]);

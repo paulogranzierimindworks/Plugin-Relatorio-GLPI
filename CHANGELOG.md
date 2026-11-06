@@ -6,7 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 Branch: `updates-request-25-09`
 
-## [Não lançado]
+## [2.2.0] - 2026-11-06
 
 ### Adicionado
 - Na aba **Destinatários** do grupo de transmissão, cada cliente pode selecionar um **grupo do GLPI**: os e-mails padrão dos usuários ativos do grupo são somados aos e-mails digitados, lidos no momento do envio (entrar ou sair do grupo vale para o próximo envio). Usuários do grupo sem e-mail são registrados no log do cron.
@@ -15,7 +15,7 @@ Branch: `updates-request-25-09`
 - Novo layout de PDF com a identidade visual Mindworks (modelo de `docs/email_tamplates`) para **Horas por Cliente**, **Relatório Comercial SLA** e **Dashboard de Chamados** (este em paisagem, com as colunas escolhidas na tela): faixa com o degradê azul → marinho, logo branca, selo do período e rodapé com a logo azul. O PDF de SLA ganhou os gráficos **SLA de Solução** e **Tipo do Chamado** e a coluna **SLA** (No prazo / Violado) na tabela de chamados; o de Horas por Cliente ganhou o card **Consumo**. Arquivos baixados: `relatorio-comercial-sla-{id}.pdf` e `relatorio-horas-por-cliente.pdf`.
 
 ### Migração
-- Versão do plugin elevada para **1.4.0**, para que o GLPI ofereça a atualização e crie as colunas abaixo (sem isso, o dia inicial/final do intervalo não era salvo e o envio usava 01 a 31).
+- Versão do plugin elevada para **2.2.0**, para que o GLPI ofereça a atualização e crie as colunas abaixo (sem isso, o dia inicial/final do intervalo não era salvo e o envio usava 01 a 31).
 - Nova coluna `groups_id` nos clientes do grupo (padrão 0 = nenhum grupo).
 - Novas colunas `window_start_day` (padrão 16) e `window_end_day` (padrão 15) nos grupos de transmissão.
 
