@@ -73,7 +73,6 @@ class DashboardRenderer
             $row['total_fmt']             = self::formatSecondsOrBlank((int) $row['total_segundos']);
             $row['periodo_fmt']           = self::formatSecondsOrBlank((int) $row['periodo_segundos']);
             $row['nota_fmt']              = $row['nota'] !== null ? (string) $row['nota'] : '';
-            $row['data_fmt']              = self::formatDateTime($row['data']);
             $row['atualizacao_fmt']       =self::formatDateTime($row['atualizacao']);
             $row['fechamento_fmt']        = self::formatDateTime($row['fechamento']);
             $row['atendimento_stat_fmt']  = self::formatSecondsOrBlank((int) $row['atendimento_stat_segundos']);

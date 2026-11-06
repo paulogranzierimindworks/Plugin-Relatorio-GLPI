@@ -179,7 +179,6 @@ class DashboardReport
      *     status_code: int,
      *     status: string,
      *     abertura: ?string,
-     *     data: ?string,
      *     atualizacao: ?string,
      *     tempo_atendimento: ?string,
      *     solucao: ?string,
@@ -226,10 +225,10 @@ class DashboardReport
         }
 
         // 2. Tickets: worked in the period or opened in it. The opening date is
-        // date_creation (Tabela GLPI, item 9), falling back to "date" for the
-        // legacy tickets created before date_creation existed, so the filter
-        // always matches the date shown in the report.
-        $opened_at  = 'COALESCE(glpi_tickets.date_creation, glpi_tickets.date)';
+        // glpi_tickets.date, the same field the per-client report and the n8n
+        // queries use, so "Abertura" is identical in every report and the
+        // filter always matches the date shown.
+        $opened_at  = 'glpi_tickets.date';
         $period_sql = $opened_at . ' >= ' . $DB::quoteValue($start)
             . ' AND ' . $opened_at . ' <= ' . $DB::quoteValue($end);
         if (!empty($tasks_by_ticket)) {
@@ -264,7 +263,6 @@ class DashboardReport
             'glpi_tickets.priority',
             'glpi_tickets.impact',
             'glpi_tickets.date',
-            'glpi_tickets.date_creation',
             'glpi_tickets.date_mod',
             'glpi_tickets.time_to_own',
             'glpi_tickets.takeintoaccountdate',
@@ -409,8 +407,7 @@ class DashboardReport
                 'grupo_atribuido'      => implode(', ', $groups[$tickets_id][2] ?? []),
                 'status_code'          => $status,
                 'status'               => self::statusLabel($status),
-                'abertura'             => self::nullIfEmpty($ticket['date_creation']),
-                'data'                 => self::nullIfEmpty($ticket['date']),
+                'abertura'             => self::nullIfEmpty($ticket['date']),
                 'atualizacao'          => self::nullIfEmpty($ticket['date_mod']),
                 'tempo_atendimento'    => self::nullIfEmpty($ticket['time_to_own']),
                 'solucao'              => self::nullIfEmpty($ticket['solvedate']),
