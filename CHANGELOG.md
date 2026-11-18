@@ -6,6 +6,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 Branch: `updates-request-25-09`
 
+## [2.2.1] - 2026-11-18
+
+### Corrigido
+- Aba **Relatório Comercial** do perfil: ao salvar com apenas uma permissão marcada (**Visualizar o dashboard de chamados**, **Visualizar o relatório comercial** ou **Configurar o envio automático por e-mail**), as três eram gravadas. O `Html::showCheckbox()` do GLPI envia um campo oculto `0` para cada checkbox desmarcado, e o formulário verificava apenas `isset()`; agora verifica o valor enviado. Perfis salvos antes desta versão podem estar com as três permissões e precisam ser revisados e salvos de novo.
+- Os checkboxes da aba ficam travados (`readonly`) para quem não pode editar perfis; a opção usada antes (`disabled`) não existe no GLPI e era ignorada.
+
 ## [2.2.0] - 2026-11-06
 
 ### Adicionado
