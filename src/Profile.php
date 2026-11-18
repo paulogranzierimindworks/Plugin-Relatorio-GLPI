@@ -61,7 +61,7 @@ class Profile extends CommonGLPI
         Html::showCheckbox([
             'name'     => 'right_dashboard',
             'checked'  => (bool) ($dashboard_rights & READ),
-            'disabled' => !$can_edit,
+            'readonly' => !$can_edit,
         ]);
         echo "</td></tr>";
 
@@ -69,7 +69,7 @@ class Profile extends CommonGLPI
         Html::showCheckbox([
             'name'     => 'right_read',
             'checked'  => (bool) ($rights & READ),
-            'disabled' => !$can_edit,
+            'readonly' => !$can_edit,
         ]);
         echo "</td></tr>";
 
@@ -77,7 +77,7 @@ class Profile extends CommonGLPI
         Html::showCheckbox([
             'name'     => 'right_update',
             'checked'  => (bool) ($rights & UPDATE),
-            'disabled' => !$can_edit,
+            'readonly' => !$can_edit,
         ]);
         echo "</td></tr>";
 
