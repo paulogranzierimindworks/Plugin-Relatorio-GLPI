@@ -6,6 +6,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 Branch: `updates-request-25-09`
 
+## [Não lançado]
+
+### Adicionado
+- Botão **Exportar CSV** em cada tabela das telas: **Chamados** e **Horas por categoria** do Relatório por Cliente, **Horas contratadas x trabalhadas** do Relatório Geral, e **Chamados** e **Horas Categorias** do Dashboard de Chamados (este com as colunas escolhidas na tela, como o PDF). Os arquivos abrem direto no Excel em português (UTF-8 com BOM, separador `;`, vírgula decimal) e trazem o período no nome. Endpoints `front/report_csv.php` e `front/dashboard_csv.php`, com as mesmas permissões das telas.
+
 ## [2.2.1] - 2026-11-18
 
 ### Corrigido

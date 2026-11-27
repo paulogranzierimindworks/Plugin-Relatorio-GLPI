@@ -1,0 +1,63 @@
+<?php
+
+/**
+ * -------------------------------------------------------------------------
+ * Relatorio Comercial plugin for GLPI
+ * -------------------------------------------------------------------------
+ * @copyright Copyright (C) 2026 by the Relatorio Comercial plugin team.
+ * @license   MIT https://opensource.org/licenses/mit-license.php
+ * -------------------------------------------------------------------------
+ */
+
+include('../../../inc/includes.php');
+
+use GlpiPlugin\Relatorioglpicomercial\Report;
+use GlpiPlugin\Relatorioglpicomercial\ReportCsv;
+use GlpiPlugin\Relatorioglpicomercial\ReportRenderer;
+
+Session::checkRight(Report::RIGHTNAME, READ);
+
+$tipo       = (string) ($_GET['tipo'] ?? '');
+$table      = (string) ($_GET['table'] ?? ReportCsv::TABLE_TICKETS);
+$date_start = (string) ($_GET['date_start'] ?? '');
+$date_end   = (string) ($_GET['date_end'] ?? '');
+
+if (!Report::isValidDate($date_start) || !Report::isValidDate($date_end) || $date_start > $date_end) {
+    Html::displayErrorAndDie('Invalid date range');
+}
+
+if ($tipo === 'cliente') {
+    $entities_id = (int) ($_GET['entities_id'] ?? 0);
+    if (!Report::entityExists($entities_id)) {
+        Html::displayErrorAndDie('Invalid entity');
+    }
+
+    $tickets    = Report::getTicketsForEntity($entities_id, $date_start, $date_end);
+    $categories = Report::getHoursByCategory($tickets);
+    $entity     = Entity::getById($entities_id)->fields;
+    $data       = ReportRenderer::prepareClientData($entity, $tickets, $categories, $date_start, $date_end);
+
+    if ($table === ReportCsv::TABLE_TICKETS) {
+        ReportCsv::stream(
+            ReportCsv::filename('relatorio-comercial-chamados-' . $entities_id, $date_start, $date_end),
+            ReportCsv::clientTickets($data)
+        );
+    } elseif ($table === ReportCsv::TABLE_CATEGORIES) {
+        ReportCsv::stream(
+            ReportCsv::filename('relatorio-comercial-categorias-' . $entities_id, $date_start, $date_end),
+            ReportCsv::clientCategories($data)
+        );
+    } else {
+        Html::displayErrorAndDie('Invalid "table" parameter');
+    }
+} elseif ($tipo === 'geral') {
+    $rows = Report::getGeneralReport($date_start, $date_end, true, true);
+    $data = ReportRenderer::prepareGeneralData($rows, $date_start, $date_end);
+
+    ReportCsv::stream(
+        ReportCsv::filename('relatorio-horas-por-cliente', $date_start, $date_end),
+        ReportCsv::generalRows($data)
+    );
+} else {
+    Html::displayErrorAndDie('Invalid "tipo" parameter');
+}

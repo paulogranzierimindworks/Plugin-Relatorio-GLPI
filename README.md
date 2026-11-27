@@ -7,7 +7,7 @@ envia automaticamente por e-mail aos clientes:
 - **Relatório Geral**: horas contratadas x trabalhadas por cliente, para um período.
 - **Envio automático por e-mail**: resumo de horas contratadas x trabalhadas enviado a cada cliente, em periodicidade configurável.
 
-Os dois relatórios podem ser exportados em PDF.
+Os relatórios podem ser exportados em PDF, e cada tabela em CSV.
 
 ## Requisitos
 
@@ -48,6 +48,25 @@ a tabela `glpi_plugin_relatorioglpicomercial_entityconfigs` e a ação automáti
 O menu **Ferramentas > Relatório Comercial** abre a tela de relatórios
 (`front/report.php`), onde é possível escolher o tipo, a entidade (no relatório
 por cliente) e o período, visualizar o resultado e exportá-lo em PDF.
+
+### Exportação em CSV
+
+Cada tabela das telas tem um botão **Exportar CSV** no cabeçalho, que baixa a
+tabela com os mesmos filtros e os mesmos valores mostrados na tela:
+
+| Tela                 | Tabela                           | Endpoint                                   |
+|----------------------|----------------------------------|--------------------------------------------|
+| Relatório por Cliente | Chamados (com Abertura e SLA)   | `front/report_csv.php?tipo=cliente&table=chamados` |
+| Relatório por Cliente | Horas por categoria             | `front/report_csv.php?tipo=cliente&table=categorias` |
+| Relatório Geral      | Horas contratadas x trabalhadas (Cliente e Contrato em colunas separadas) | `front/report_csv.php?tipo=geral` |
+| Dashboard de Chamados | Chamados (colunas escolhidas na tela) | `front/dashboard_csv.php?table=chamados` |
+| Dashboard de Chamados | Horas Categorias                | `front/dashboard_csv.php?table=categorias` |
+
+Os arquivos são feitos para abrir direto no Excel em português: UTF-8 com BOM,
+`;` como separador, vírgula decimal no percentual e uma linha **Total** no fim
+(quando a tabela da tela tem total). Células que começam com `=`, `+`, `-` ou
+`@` recebem um `'` na frente, para que o Excel não as execute como fórmula.
+O nome do arquivo leva o período, ex.: `dashboard-chamados_2026-11-01_2026-11-30.csv`.
 
 ### Relatório por Cliente
 
@@ -331,6 +350,7 @@ Estrutura principal:
 | `src/ReportRenderer.php`         | Formatação e dados de apresentação                              |
 | `src/Dashboard*.php`             | Dashboard de Chamados: consultas, apresentação e menu           |
 | `src/ReportPdf*.php`             | Exportação em PDF (TCPDF)                                       |
+| `src/ReportCsv.php`              | Exportação das tabelas em CSV                                   |
 | `src/Attachment*.php`            | Anexo PDF Mindworks: configuração, formulário e montagem        |
 | `src/PdfCharts.php`              | Cards e gráficos de rosca desenhados no PDF                     |
 | `src/ReportScheduler.php`        | Lógica pura de quando enviar e qual período cobrir              |

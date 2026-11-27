@@ -15,6 +15,7 @@ use GlpiPlugin\Relatorioglpicomercial\DashboardMenu;
 use GlpiPlugin\Relatorioglpicomercial\DashboardRenderer;
 use GlpiPlugin\Relatorioglpicomercial\DashboardReport;
 use GlpiPlugin\Relatorioglpicomercial\Report;
+use GlpiPlugin\Relatorioglpicomercial\ReportCsv;
 
 Session::checkRight(Report::DASHBOARD_RIGHTNAME, READ);
 
@@ -106,9 +107,13 @@ if (!$has_valid_dates) {
 } else {
     $rows = DashboardReport::getRows($filters);
 
-    $pdf_url = 'dashboard_pdf.php?' . http_build_query($filters);
+    $pdf_url  = 'dashboard_pdf.php?' . http_build_query($filters);
+    $csv_urls = [
+        ReportCsv::TABLE_TICKETS    => 'dashboard_csv.php?' . http_build_query($filters + ['table' => ReportCsv::TABLE_TICKETS]),
+        ReportCsv::TABLE_CATEGORIES => 'dashboard_csv.php?' . http_build_query($filters + ['table' => ReportCsv::TABLE_CATEGORIES]),
+    ];
 
-    echo DashboardRenderer::render($rows, $date_start, $date_end, $pdf_url);
+    echo DashboardRenderer::render($rows, $date_start, $date_end, $pdf_url, $csv_urls);
 }
 
 Html::footer();

@@ -36,9 +36,16 @@ class DashboardRenderer
     private const FALLBACK_COLOR = '#8c9db5';
 
     /**
-     * @param list<array<string, mixed>> $rows rows from DashboardReport::getRows()
+     * @param list<array<string, mixed>> $rows     rows from DashboardReport::getRows()
+     * @param array<string, string>      $csv_urls ReportCsv::TABLE_* => download URL
      */
-    public static function render(array $rows, string $date_start, string $date_end, ?string $pdf_url = null): string
+    public static function render(
+        array $rows,
+        string $date_start,
+        string $date_end,
+        ?string $pdf_url = null,
+        array $csv_urls = []
+    ): string
     {
         $visible = DashboardColumns::getVisibleKeys((int) \Session::getLoginUserID());
         $columns = DashboardColumns::describe($visible);
@@ -48,6 +55,7 @@ class DashboardRenderer
             self::prepareData($rows, $date_start, $date_end)
             + [
                 'pdf_url'         => $pdf_url,
+                'csv_urls'        => $csv_urls,
                 'can_link_item'   => \Session::haveRight('ticket', READ),
                 'columns'         => $columns,
                 'column_groups'   => DashboardColumns::getGroups(),

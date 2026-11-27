@@ -56,6 +56,14 @@
       <h3 class="card-title">
          <i class="ti ti-ticket me-2"></i>{{ __('Chamados', 'relatorioglpicomercial') }}
       </h3>
+      {% if csv_urls.chamados is defined %}
+         <div class="card-actions">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ csv_urls.chamados }}">
+               <i class="ti ti-file-type-csv"></i>
+               <span>{{ __('Exportar CSV', 'relatorioglpicomercial') }}</span>
+            </a>
+         </div>
+      {% endif %}
    </div>
 
    <div class="table-responsive">
@@ -119,6 +127,14 @@
       <h3 class="card-title">
          <i class="ti ti-category me-2"></i>{{ __('Horas por categoria', 'relatorioglpicomercial') }}
       </h3>
+      {% if csv_urls.categorias is defined %}
+         <div class="card-actions">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ csv_urls.categorias }}">
+               <i class="ti ti-file-type-csv"></i>
+               <span>{{ __('Exportar CSV', 'relatorioglpicomercial') }}</span>
+            </a>
+         </div>
+      {% endif %}
    </div>
 
    <div class="table-responsive">

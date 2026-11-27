@@ -44,13 +44,15 @@ class ReportRenderer
         array $categories,
         string $date_start,
         string $date_end,
-        ?string $pdf_url = null
+        ?string $pdf_url = null,
+        array $csv_urls = []
     ): string {
         return TemplateRenderer::getInstance()->render(
             '@relatorioglpicomercial/report_client.html.twig',
             self::prepareClientData($entity, $tickets, $categories, $date_start, $date_end)
             + [
                 'pdf_url'       => $pdf_url,
+                'csv_urls'      => $csv_urls,
                 'can_link_item' => \Session::haveRight('ticket', READ),
             ]
         );
@@ -60,13 +62,15 @@ class ReportRenderer
         array $rows,
         string $date_start,
         string $date_end,
-        ?string $pdf_url = null
+        ?string $pdf_url = null,
+        ?string $csv_url = null
     ): string {
         return TemplateRenderer::getInstance()->render(
             '@relatorioglpicomercial/report_general.html.twig',
             self::prepareGeneralData($rows, $date_start, $date_end)
             + [
                 'pdf_url'       => $pdf_url,
+                'csv_url'       => $csv_url,
                 'can_link_item' => \Session::haveRight('entity', READ),
             ]
         );

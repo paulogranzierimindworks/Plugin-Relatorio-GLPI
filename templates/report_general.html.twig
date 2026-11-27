@@ -45,6 +45,14 @@
       <h3 class="card-title">
          <i class="ti ti-clock-hour-4 me-2"></i>{{ __('Horas contratadas x trabalhadas', 'relatorioglpicomercial') }}
       </h3>
+      {% if csv_url is not empty %}
+         <div class="card-actions">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ csv_url }}">
+               <i class="ti ti-file-type-csv"></i>
+               <span>{{ __('Exportar CSV', 'relatorioglpicomercial') }}</span>
+            </a>
+         </div>
+      {% endif %}
    </div>
 
    <div class="table-responsive">

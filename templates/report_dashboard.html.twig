@@ -77,7 +77,7 @@
       <div class="d-flex align-items-center gap-2">
          <small>{{ date_start_fmt }} – {{ date_end_fmt }}</small>
          {% if pdf_url is not empty %}
-            <a class="btn btn-sm btn-outline-secondary rgc-pdf-link" href="{{ pdf_url }}" target="_blank" rel="noopener">
+            <a class="btn btn-sm btn-outline-secondary rgc-columns-link" href="{{ pdf_url }}" target="_blank" rel="noopener">
                <i class="ti ti-file-type-pdf"></i>
                <span>{{ __('Exportar PDF', 'relatorioglpicomercial') }}</span>
             </a>
@@ -128,7 +128,14 @@
       {% endfor %}
 
       <div class="rgc-panel">
-         <h3>{{ __('Horas Categorias', 'relatorioglpicomercial') }}</h3>
+         <div class="rgc-panel-head">
+            <h3>{{ __('Horas Categorias', 'relatorioglpicomercial') }}</h3>
+            {% if csv_urls.categorias is defined %}
+               <a class="btn btn-sm btn-outline-secondary" href="{{ csv_urls.categorias }}" title="{{ __('Exportar CSV', 'relatorioglpicomercial') }}" aria-label="{{ __('Exportar CSV', 'relatorioglpicomercial') }}">
+                  <i class="ti ti-file-type-csv"></i>
+               </a>
+            {% endif %}
+         </div>
          <div class="rgc-hours-wrap">
             <table class="rgc-table rgc-cats">
                <thead>
@@ -173,6 +180,12 @@
          <h3>{{ __('Chamados', 'relatorioglpicomercial') }}</h3>
          <div class="rgc-panel-tools">
             <span class="rgc-col-status" role="status"></span>
+            {% if csv_urls.chamados is defined %}
+               <a class="btn btn-sm btn-outline-secondary rgc-columns-link" href="{{ csv_urls.chamados }}">
+                  <i class="ti ti-file-type-csv"></i>
+                  <span>{{ __('Exportar CSV', 'relatorioglpicomercial') }}</span>
+               </a>
+            {% endif %}
             <div class="dropdown">
                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
                        data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
@@ -328,9 +341,9 @@
          }, 400);
       }
 
-      // The PDF carries the columns checked right now, so it never depends on
-      // the (debounced) save having finished.
-      document.querySelectorAll('.rgc-pdf-link').forEach(function (link) {
+      // The PDF and the CSV carry the columns checked right now, so they never
+      // depend on the (debounced) save having finished.
+      document.querySelectorAll('.rgc-columns-link').forEach(function (link) {
          var base = link.getAttribute('href');
          link.addEventListener('click', function () {
             var url = new URL(base, window.location.href);
