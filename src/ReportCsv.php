@@ -90,37 +90,58 @@ class ReportCsv
     }
 
     /**
-     * @param array<string, mixed> $data from ReportRenderer::prepareGeneralData()
+     * Table of the general report, with the columns the user chose (same rule
+     * as the PDF: the consumption bar only exists on screen).
+     *
+     * @param array<string, mixed> $data    from ReportRenderer::prepareGeneralData()
+     * @param list<string>         $visible column keys, see GeneralReportColumns::sanitize()
      * @return array{headers: list<string>, rows: list<list<string>>}
      */
-    public static function generalRows(array $data): array
+    public static function generalRows(array $data, array $visible): array
     {
+        $catalog    = GeneralReportColumns::getCatalog();
+        $exportable = static fn (string $key): bool => $key !== 'barra' && isset($catalog[$key]);
+        $keys       = array_values(array_filter($visible, $exportable));
+        if ($keys === []) {
+            $keys = array_values(array_filter(GeneralReportColumns::getDefaultKeys(), $exportable));
+        }
+        $has_contrato = in_array('contrato', $keys, true);
+
         $rows = [];
         foreach ($data['rows'] as $row) {
-            $rows[] = [
-                (string) $row['nome'],
-                (string) ($row['contrato'] ?? ''),
-                (string) $row['horas_contratadas_fmt'],
-                (string) $row['horas_trabalhadas_fmt'],
-                self::decimal((float) $row['percentual']),
-            ];
+            $line = [];
+            foreach ($keys as $key) {
+                $line[] = match ($key) {
+                    // Like the screen: without the Contrato column, an entity with
+                    // several contracts names the contract next to the client.
+                    'cliente' => (string) $row['nome']
+                        . (!$has_contrato && ($row['contrato'] ?? '') !== '' ? ' — ' . $row['contrato'] : ''),
+                    'consumo' => self::decimal((float) $row['percentual']),
+                    default   => (string) ($row[$catalog[$key]['field']] ?? ''),
+                };
+            }
+            $rows[] = $line;
         }
-        $rows[] = [
-            __('Total', 'relatorioglpicomercial'),
-            '',
-            (string) $data['total_contratadas_fmt'],
-            (string) $data['total_trabalhadas_fmt'],
-            self::decimal((float) $data['total_percentual']),
-        ];
+
+        $total = [];
+        foreach ($keys as $key) {
+            $total[] = match ($key) {
+                'consumo' => self::decimal((float) $data['total_percentual']),
+                default   => $catalog[$key]['total'] !== '' ? (string) $data[$catalog[$key]['total']] : '',
+            };
+        }
+        if ($catalog[$keys[0]]['total'] === '') {
+            $total[0] = __('Total', 'relatorioglpicomercial');
+        }
+        $rows[] = $total;
 
         return [
-            'headers' => [
-                __('Cliente', 'relatorioglpicomercial'),
-                __('Contrato', 'relatorioglpicomercial'),
-                __('Contratadas', 'relatorioglpicomercial'),
-                __('Trabalhadas', 'relatorioglpicomercial'),
-                __('Consumo (%)', 'relatorioglpicomercial'),
-            ],
+            'headers' => array_map(
+                static fn (string $key): string => $key === 'consumo'
+                    ? __('Consumo (%)', 'relatorioglpicomercial')
+                    : $catalog[$key]['label'],
+                $keys
+            ),
             'rows' => $rows,
         ];
     }

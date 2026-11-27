@@ -9,7 +9,11 @@ Branch: `updates-request-25-09`
 ## [Não lançado]
 
 ### Adicionado
-- Botão **Exportar CSV** em cada tabela das telas: **Chamados** e **Horas por categoria** do Relatório por Cliente, **Horas contratadas x trabalhadas** do Relatório Geral, e **Chamados** e **Horas Categorias** do Dashboard de Chamados (este com as colunas escolhidas na tela, como o PDF). Os arquivos abrem direto no Excel em português (UTF-8 com BOM, separador `;`, vírgula decimal) e trazem o período no nome. Endpoints `front/report_csv.php` e `front/dashboard_csv.php`, com as mesmas permissões das telas.
+- Botão **Exportar CSV** em cada tabela das telas: **Chamados** e **Horas por categoria** do Relatório por Cliente, **Horas contratadas x trabalhadas** do Relatório Geral, e **Chamados** e **Horas Categorias** do Dashboard de Chamados. O Relatório Geral e a tabela de chamados do Dashboard saem com as colunas escolhidas na tela, como o PDF (a barra de consumo fica só na tela). Os arquivos abrem direto no Excel em português (UTF-8 com BOM, separador `;`, vírgula decimal) e trazem o período no nome. Endpoints `front/report_csv.php` e `front/dashboard_csv.php`, com as mesmas permissões das telas.
+- **Relatório Geral (horas x contrato)**: botão **Colunas** na tabela, igual ao do Dashboard de Chamados. Cada usuário escolhe quais colunas ver (Cliente, Contrato, Contratadas, Trabalhadas, Consumo e Barra de consumo), com "Marcar todas" e "Restaurar padrão". A escolha é salva por usuário (`glpi_configs`, contexto `plugin:relatorioglpicomercial:general`) e o **Exportar PDF** sai com as mesmas colunas (a barra de consumo fica só na tela). O padrão continua sendo o layout de antes.
+
+### Alterado
+- A lógica de preferência de colunas foi extraída para `ColumnPreferences`, base comum do Dashboard (`DashboardColumns`) e do relatório geral (`GeneralReportColumns`).
 
 ## [3.0.0] - 2026-11-27
 

@@ -65,13 +65,19 @@ class ReportRenderer
         ?string $pdf_url = null,
         ?string $csv_url = null
     ): string {
+        $visible = GeneralReportColumns::getVisibleKeys((int) \Session::getLoginUserID());
+
         return TemplateRenderer::getInstance()->render(
             '@relatorioglpicomercial/report_general.html.twig',
             self::prepareGeneralData($rows, $date_start, $date_end)
             + [
-                'pdf_url'       => $pdf_url,
-                'csv_url'       => $csv_url,
-                'can_link_item' => \Session::haveRight('entity', READ),
+                'pdf_url'         => $pdf_url,
+                'csv_url'         => $csv_url,
+                'can_link_item'   => \Session::haveRight('entity', READ),
+                'columns'         => GeneralReportColumns::describe($visible),
+                'column_groups'   => GeneralReportColumns::getGroups(),
+                'default_columns' => GeneralReportColumns::getDefaultKeys(),
+                'columns_url'     => '/plugins/relatorioglpicomercial/ajax/report_columns.php',
             ]
         );
     }
@@ -144,6 +150,10 @@ class ReportRenderer
             $row['horas_trabalhadas_fmt'] = self::formatHours($row['horas_trabalhadas']);
             $row['percentual_fmt']        = number_format($row['percentual'], 1);
             $row['percentual_css']        = self::usageCss((float) $row['percentual']);
+            $row['contrato']              ??= '';
+            $row['contrato_nome']         ??= $row['contrato'];
+            $row['nome_sort']             = mb_strtolower((string) $row['nome']);
+            $row['contrato_sort']         = mb_strtolower((string) $row['contrato_nome']);
             return $row;
         }, $rows);
 

@@ -10,6 +10,7 @@
  */
 
 use Glpi\Exception\Http\BadRequestHttpException;
+use GlpiPlugin\Relatorioglpicomercial\GeneralReportColumns;
 use GlpiPlugin\Relatorioglpicomercial\Report;
 use GlpiPlugin\Relatorioglpicomercial\ReportCsv;
 use GlpiPlugin\Relatorioglpicomercial\ReportRenderer;
@@ -53,9 +54,15 @@ if ($tipo === 'cliente') {
     $rows = Report::getGeneralReport($date_start, $date_end, true, true);
     $data = ReportRenderer::prepareGeneralData($rows, $date_start, $date_end);
 
+    // Same rule as the PDF: the columns checked on screen travel in the URL; the
+    // saved preference is only the fallback for links without them.
+    $visible = isset($_GET['columns']) && is_array($_GET['columns'])
+        ? GeneralReportColumns::sanitize($_GET['columns'])
+        : GeneralReportColumns::getVisibleKeys((int) Session::getLoginUserID());
+
     return ReportCsv::stream(
         ReportCsv::filename('relatorio-horas-por-cliente', $date_start, $date_end),
-        ReportCsv::generalRows($data)
+        ReportCsv::generalRows($data, $visible)
     );
 } else {
     throw new BadRequestHttpException('Invalid "tipo" parameter');

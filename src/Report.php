@@ -186,9 +186,10 @@ class Report
      * By default the contracted hours of all contracts of an entity are summed
      * into a single row. With $per_contract, each contract gets its own row
      * (an entity with 2 contracts appears twice); "contrato" then carries the
-     * contract name when the entity has more than one, '' otherwise.
+     * contract name when the entity has more than one, '' otherwise, and
+     * "contrato_nome" always carries it (the optional "Contrato" column).
      *
-     * @return array<int, array{entities_id: int, nome: string, horas_contratadas: float, contrato?: string}>
+     * @return array<int, array{entities_id: int, nome: string, horas_contratadas: float, contrato?: string, contrato_nome?: string}>
      */
     public static function getEntitiesWithContract(bool $per_contract = false): array
     {
@@ -248,7 +249,8 @@ class Report
                 'horas_contratadas' => $horas_contratadas,
             ];
             if ($per_contract) {
-                $row['contrato'] = $per_entity[$entities_id] > 1 ? $contract_name : '';
+                $row['contrato']      = $per_entity[$entities_id] > 1 ? $contract_name : '';
+                $row['contrato_nome'] = $contract_name;
             }
             $result[] = $row;
         }
@@ -326,6 +328,7 @@ class Report
      *     entities_id: int,
      *     nome: string,
      *     contrato?: string,
+     *     contrato_nome?: string,
      *     horas_contratadas: float,
      *     horas_trabalhadas: float,
      *     percentual: float,

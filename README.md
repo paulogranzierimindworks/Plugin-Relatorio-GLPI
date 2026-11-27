@@ -58,7 +58,7 @@ tabela com os mesmos filtros e os mesmos valores mostrados na tela:
 |----------------------|----------------------------------|--------------------------------------------|
 | Relatório por Cliente | Chamados (com Abertura e SLA)   | `front/report_csv.php?tipo=cliente&table=chamados` |
 | Relatório por Cliente | Horas por categoria             | `front/report_csv.php?tipo=cliente&table=categorias` |
-| Relatório Geral      | Horas contratadas x trabalhadas (Cliente e Contrato em colunas separadas) | `front/report_csv.php?tipo=geral` |
+| Relatório Geral      | Horas contratadas x trabalhadas (colunas escolhidas na tela, sem a barra de consumo) | `front/report_csv.php?tipo=geral` |
 | Dashboard de Chamados | Chamados (colunas escolhidas na tela) | `front/dashboard_csv.php?table=chamados` |
 | Dashboard de Chamados | Horas Categorias                | `front/dashboard_csv.php?table=categorias` |
 

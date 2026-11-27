@@ -1,7 +1,16 @@
 {#
  # "Horas por Cliente" (PDF only), in the Mindworks palette of
  # docs/email_tamplates. See report_client.html.twig for why it stays this flat.
+ # The columns are the ones the user picked on screen (columns, with width and
+ # alignment, see ReportPdf::generalPdfColumns()).
  #}
+{% set first_key = (columns|first).key %}
+{% set has_contrato = 'contrato' in columns|map(c => c.key) %}
+{% set totals = {
+   'contratadas': total_contratadas_fmt,
+   'trabalhadas': total_trabalhadas_fmt,
+   'consumo': total_percentual_fmt ~ '%',
+} %}
 <table width="100%" cellpadding="2" cellspacing="0">
   <tr>
     <td width="100%" style="border-bottom:0.6pt solid #cbd5e1;color:#005295;font-size:8.5pt;"><b>HORAS CONTRATADAS X TRABALHADAS</b></td>
@@ -11,31 +20,34 @@
 <table width="100%" cellpadding="4" cellspacing="0" style="font-size:8pt;">
   <thead>
     <tr style="background-color:#005096;color:#ffffff;">
-      <th width="52%" align="left"><b>CLIENTE</b></th>
-      <th width="16%" align="center"><b>CONTRATADAS</b></th>
-      <th width="16%" align="center"><b>TRABALHADAS</b></th>
-      <th width="16%" align="center"><b>CONSUMO</b></th>
+      {% for col in columns %}
+      <th width="{{ col.width }}" align="{{ col.align }}"><b>{{ col.label|upper }}</b></th>
+      {% endfor %}
     </tr>
   </thead>
   <tbody>
     {% for row in rows %}
     <tr style="background-color:{{ loop.index is odd ? '#ffffff' : '#f9fafb' }};">
-      <td width="52%" align="left" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ row.nome }}{% if row.contrato %} — {{ row.contrato }}{% endif %}</td>
-      <td width="16%" align="center" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ row.horas_contratadas_fmt }}</td>
-      <td width="16%" align="center" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ row.horas_trabalhadas_fmt }}</td>
-      <td width="16%" align="center" style="border-bottom:0.3pt solid #e2e8f0;color:{% if row.percentual >= 100 %}#c0392b{% elseif row.percentual >= 80 %}#b7791f{% else %}#0f6e56{% endif %};"><b>{{ row.percentual_fmt }}%</b></td>
+      {% for col in columns %}
+        {% if col.key == 'cliente' %}
+      <td width="{{ col.width }}" align="{{ col.align }}" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ row.nome }}{% if row.contrato and not has_contrato %} — {{ row.contrato }}{% endif %}</td>
+        {% elseif col.key == 'consumo' %}
+      <td width="{{ col.width }}" align="{{ col.align }}" style="border-bottom:0.3pt solid #e2e8f0;color:{% if row.percentual >= 100 %}#c0392b{% elseif row.percentual >= 80 %}#b7791f{% else %}#0f6e56{% endif %};"><b>{{ row.percentual_fmt }}%</b></td>
+        {% else %}
+      <td width="{{ col.width }}" align="{{ col.align }}" style="border-bottom:0.3pt solid #e2e8f0;color:#1e293b;">{{ row[col.field] }}</td>
+        {% endif %}
+      {% endfor %}
     </tr>
     {% else %}
     <tr>
-      <td width="100%" colspan="4" align="center" style="color:#94a3b8;">Nenhum cliente com contrato no período.</td>
+      <td width="100%" colspan="{{ columns|length }}" align="center" style="color:#94a3b8;">Nenhum cliente com contrato no período.</td>
     </tr>
     {% endfor %}
 
     <tr style="background-color:#000e27;color:#ffffff;">
-      <td width="52%" align="left"><b>Total</b></td>
-      <td width="16%" align="center"><b>{{ total_contratadas_fmt }}</b></td>
-      <td width="16%" align="center"><b>{{ total_trabalhadas_fmt }}</b></td>
-      <td width="16%" align="center"><b>{{ total_percentual_fmt }}%</b></td>
+      {% for col in columns %}
+      <td width="{{ col.width }}" align="{{ col.align }}"><b>{% if totals[col.key] is defined %}{{ totals[col.key] }}{% elseif col.key == first_key %}Total{% endif %}</b></td>
+      {% endfor %}
     </tr>
   </tbody>
 </table>

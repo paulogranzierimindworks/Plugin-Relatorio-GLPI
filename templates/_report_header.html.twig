@@ -13,7 +13,7 @@
       </div>
 
       {% if pdf_url is not empty %}
-         <a class="btn btn-outline-secondary" href="{{ pdf_url }}" target="_blank" rel="noopener">
+         <a class="btn btn-outline-secondary {{ pdf_class|default('') }}" href="{{ pdf_url }}" target="_blank" rel="noopener">
             <i class="ti ti-file-type-pdf"></i>
             <span>{{ __('Exportar PDF', 'relatorioglpicomercial') }}</span>
          </a>

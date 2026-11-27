@@ -34,6 +34,7 @@
 use Glpi\DBAL\QueryExpression;
 use GlpiPlugin\Relatorioglpicomercial\AttachmentConfig;
 use GlpiPlugin\Relatorioglpicomercial\DashboardColumns;
+use GlpiPlugin\Relatorioglpicomercial\GeneralReportColumns;
 use GlpiPlugin\Relatorioglpicomercial\Report;
 use GlpiPlugin\Relatorioglpicomercial\ReportMailer;
 use GlpiPlugin\Relatorioglpicomercial\ReportScheduler;
@@ -341,6 +342,7 @@ function plugin_relatorioglpicomercial_uninstall(): bool
 
     $DB->delete('glpi_configs', ['context' => 'plugin:relatorioglpicomercial']);
     $DB->delete('glpi_configs', ['context' => DashboardColumns::CONTEXT]);
+    $DB->delete('glpi_configs', ['context' => GeneralReportColumns::CONTEXT]);
 
     // Core also unregisters plugin tasks on uninstall; doing it here keeps the
     // cleanup explicit and independent of that.

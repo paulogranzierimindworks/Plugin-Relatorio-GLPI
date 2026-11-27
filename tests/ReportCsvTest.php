@@ -39,19 +39,45 @@ class ReportCsvTest extends TestCase
         $this->assertSame('Servidor', ReportCsv::sanitizeCell('Servidor'));
     }
 
-    public function testGeneralReportSplitsContractAndUsesDecimalComma(): void
+    /**
+     * @return array<string, mixed>
+     */
+    private function generalData(): array
     {
-        $data = ReportRenderer::prepareGeneralData([
-            ['entities_id' => 1, 'nome' => 'Acme', 'contrato' => 'Suporte', 'horas_contratadas' => 1.0, 'horas_trabalhadas' => 12.5, 'percentual' => 1250.0],
-            ['entities_id' => 2, 'nome' => 'Beta', 'contrato' => '', 'horas_contratadas' => 10.0, 'horas_trabalhadas' => 2.5, 'percentual' => 25.0],
+        return ReportRenderer::prepareGeneralData([
+            ['entities_id' => 1, 'nome' => 'Acme', 'contrato' => 'Suporte', 'contrato_nome' => 'Suporte', 'horas_contratadas' => 1.0, 'horas_trabalhadas' => 12.5, 'percentual' => 1250.0],
+            ['entities_id' => 1, 'nome' => 'Acme', 'contrato' => 'Projeto', 'contrato_nome' => 'Projeto', 'horas_contratadas' => 0.0, 'horas_trabalhadas' => 12.5, 'percentual' => 100.0],
+            ['entities_id' => 2, 'nome' => 'Beta', 'contrato_nome' => 'Mensal', 'horas_contratadas' => 10.0, 'horas_trabalhadas' => 2.5, 'percentual' => 25.0],
         ], '2026-11-01', '2026-11-30');
+    }
 
-        $table = ReportCsv::generalRows($data);
+    public function testGeneralReportWithDefaultColumns(): void
+    {
+        // The consumption bar is a default column, but it only exists on screen.
+        $table = ReportCsv::generalRows($this->generalData(), ['cliente', 'contratadas', 'trabalhadas', 'consumo', 'barra']);
 
-        $this->assertCount(5, $table['headers']);
-        $this->assertSame(['Acme', 'Suporte', '01:00', '12:30', '1250,0'], $table['rows'][0]);
-        $this->assertSame(['Beta', '', '10:00', '02:30', '25,0'], $table['rows'][1]);
-        $this->assertSame(['Total', '', '11:00', '15:00', '136,4'], $table['rows'][2]);
+        $this->assertSame(['Cliente', 'Contratadas', 'Trabalhadas', 'Consumo (%)'], $table['headers']);
+        $this->assertSame(['Acme — Suporte', '01:00', '12:30', '1250,0'], $table['rows'][0]);
+        $this->assertSame(['Acme — Projeto', '00:00', '12:30', '100,0'], $table['rows'][1]);
+        $this->assertSame(['Beta', '10:00', '02:30', '25,0'], $table['rows'][2]);
+        $this->assertSame(['Total', '11:00', '15:00', '136,4'], $table['rows'][3]);
+    }
+
+    public function testGeneralReportWithContractColumn(): void
+    {
+        $table = ReportCsv::generalRows($this->generalData(), ['cliente', 'contrato', 'consumo']);
+
+        $this->assertSame(['Cliente', 'Contrato', 'Consumo (%)'], $table['headers']);
+        $this->assertSame(['Acme', 'Suporte', '1250,0'], $table['rows'][0]);
+        $this->assertSame(['Beta', 'Mensal', '25,0'], $table['rows'][2]);
+        $this->assertSame(['Total', '', '136,4'], $table['rows'][3]);
+    }
+
+    public function testGeneralReportFallsBackWhenOnlyTheBarIsChosen(): void
+    {
+        $table = ReportCsv::generalRows($this->generalData(), ['barra']);
+
+        $this->assertSame(['Cliente', 'Contratadas', 'Trabalhadas', 'Consumo (%)'], $table['headers']);
     }
 
     public function testDashboardTicketsFollowTheChosenColumns(): void
