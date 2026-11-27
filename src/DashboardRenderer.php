@@ -52,7 +52,7 @@ class DashboardRenderer
                 'columns'         => $columns,
                 'column_groups'   => DashboardColumns::getGroups(),
                 'default_columns' => DashboardColumns::getDefaultKeys(),
-                'columns_url'     => \Plugin::getWebDir('relatorioglpicomercial') . '/ajax/dashboard_columns.php',
+                'columns_url'     => '/plugins/relatorioglpicomercial/ajax/dashboard_columns.php',
             ]
         );
     }

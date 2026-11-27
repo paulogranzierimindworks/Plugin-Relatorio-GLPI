@@ -31,6 +31,7 @@
  * -------------------------------------------------------------------------
  */
 
+use Glpi\DBAL\QueryExpression;
 use GlpiPlugin\Relatorioglpicomercial\AttachmentConfig;
 use GlpiPlugin\Relatorioglpicomercial\DashboardColumns;
 use GlpiPlugin\Relatorioglpicomercial\Report;
@@ -129,7 +130,7 @@ function plugin_relatorioglpicomercial_install(): bool
     $had_legacy_config          = $DB->tableExists($legacy_entityconfigs_table);
 
     if (!$DB->tableExists('glpi_plugin_relatorioglpicomercial_transmissiongroups')) {
-        $DB->doQueryOrDie(
+        $DB->doQuery(
             "CREATE TABLE `glpi_plugin_relatorioglpicomercial_transmissiongroups` (
                 `id` int unsigned NOT NULL AUTO_INCREMENT,
                 `name` varchar(255) NOT NULL DEFAULT '',
@@ -154,14 +155,13 @@ function plugin_relatorioglpicomercial_install(): bool
                 PRIMARY KEY (`id`),
                 KEY `is_active` (`is_active`),
                 KEY `report_type` (`report_type`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC",
-            $DB->error()
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC"
         );
     }
 
     if (!$DB->tableExists(TransmissionGroupEntity::TABLE)) {
         $table = TransmissionGroupEntity::TABLE;
-        $DB->doQueryOrDie(
+        $DB->doQuery(
             "CREATE TABLE `$table` (
                 `id` int unsigned NOT NULL AUTO_INCREMENT,
                 `transmissiongroups_id` int unsigned NOT NULL,
@@ -179,8 +179,7 @@ function plugin_relatorioglpicomercial_install(): bool
                 UNIQUE KEY `group_entity` (`transmissiongroups_id`, `entities_id`),
                 KEY `entities_id` (`entities_id`),
                 KEY `is_active` (`is_active`)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC",
-            $DB->error()
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC"
         );
     }
 
@@ -318,7 +317,7 @@ function plugin_relatorioglpicomercial_install(): bool
     ) {
         $DB->update(
             'glpi_plugin_relatorioglpicomercial_transmissiongroups',
-            ['attachment_config' => $DB->escape(AttachmentConfig::toJson(AttachmentConfig::defaults((string) $row['report_type'])))],
+            ['attachment_config' => AttachmentConfig::toJson(AttachmentConfig::defaults((string) $row['report_type']))],
             ['id' => $row['id']]
         );
     }

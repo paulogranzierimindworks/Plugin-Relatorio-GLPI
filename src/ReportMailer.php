@@ -16,6 +16,7 @@ use CronTask;
 use DateTimeImmutable;
 use Entity;
 use GLPIMailer;
+use Symfony\Component\Mime\Address;
 use Throwable;
 
 /**
@@ -365,29 +366,29 @@ class ReportMailer
         }
 
         try {
-            // GLPIMailer extends PHPMailer in GLPI 10.x and self-configures its
-            // SMTP transport from $CFG_GLPI on construction: one instance per
-            // message, as core's own NotificationMailing does.
+            // GLPIMailer wraps a Symfony Mailer transport that it builds from the
+            // SMTP configuration of GLPI on construction: one instance per
+            // message, as core's own notifications do.
             $mailer = new GLPIMailer();
-            $mailer->addCustomHeader('Auto-Submitted', 'auto-generated');
-            $mailer->addCustomHeader('X-Auto-Response-Suppress', 'OOF, DR, NDR, RN, NRN');
-            $mailer->setFrom($sender['email'], $sender['name'] ?? '');
+            $email  = $mailer->getEmail();
+            $email->getHeaders()->addTextHeader('Auto-Submitted', 'auto-generated');
+            $email->getHeaders()->addTextHeader('X-Auto-Response-Suppress', 'OOF, DR, NDR, RN, NRN');
+            $email->from(new Address($sender['email'], $sender['name'] ?? ''));
             foreach ($emails as $recipient) {
-                $mailer->addAddress($recipient);
+                $email->addTo(new Address($recipient));
             }
-            $mailer->Subject = self::renderTemplate(TransmissionGroup::effectiveSubjectFor($group), $variables, false);
-            $mailer->isHTML(true);
-            $mailer->Body = self::renderTemplate(TransmissionGroup::effectiveBodyFor($group), $variables, true);
+            $email->subject(self::renderTemplate(TransmissionGroup::effectiveSubjectFor($group), $variables, false));
+            $email->html(self::renderTemplate(TransmissionGroup::effectiveBodyFor($group), $variables, true));
 
             if ($html_attachment !== null) {
-                $mailer->addStringAttachment($html_attachment, 'relatorio.html', 'base64', 'text/html');
+                $email->attach($html_attachment, 'relatorio.html', 'text/html');
             }
             if ($pdf_attachment !== null) {
-                $mailer->addStringAttachment($pdf_attachment['content'], $pdf_attachment['filename'], 'base64', 'application/pdf');
+                $email->attach($pdf_attachment['content'], $pdf_attachment['filename'], 'application/pdf');
             }
 
             if (!$mailer->send()) {
-                return $mailer->ErrorInfo !== '' ? $mailer->ErrorInfo : __('Falha desconhecida no envio.', 'relatorioglpicomercial');
+                return $mailer->getError() ?? __('Falha desconhecida no envio.', 'relatorioglpicomercial');
             }
         } catch (Throwable $e) {
             return $e->getMessage();

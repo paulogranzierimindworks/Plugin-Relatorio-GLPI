@@ -12,7 +12,6 @@
 namespace GlpiPlugin\Relatorioglpicomercial;
 
 use CommonDBTM;
-use Glpi\Toolbox\Sanitizer;
 use Html;
 use Plugin;
 use Session;
@@ -190,27 +189,16 @@ class TransmissionGroup extends CommonDBTM
 
         $report_type = (string) ($input['report_type'] ?? $this->fields['report_type'] ?? $defaults['report_type']);
         if (array_key_exists('attachment', $input)) {
-            $attachment = Sanitizer::unsanitize($input['attachment']);
-            $input['attachment_config'] = self::storableAttachment(
+            $attachment = $input['attachment'];
+            $input['attachment_config'] = AttachmentConfig::toJson(
                 AttachmentConfig::normalize(is_array($attachment) ? $attachment : [], $report_type)
             );
             unset($input['attachment']);
         } elseif ($is_add) {
-            $input['attachment_config'] = self::storableAttachment(AttachmentConfig::defaults($report_type));
+            $input['attachment_config'] = AttachmentConfig::toJson(AttachmentConfig::defaults($report_type));
         }
 
         return $input;
-    }
-
-    /**
-     * JSON ready for CommonDBTM: GLPI 10 expects input values already escaped
-     * for SQL. Not HTML-encoded, so the stored JSON stays readable as is.
-     *
-     * @param array<string, mixed> $config
-     */
-    private static function storableAttachment(array $config): string
-    {
-        return Sanitizer::dbEscape(AttachmentConfig::toJson($config));
     }
 
     private static function clamp(mixed $value, int $min, int $max, int $default): int
@@ -267,7 +255,7 @@ class TransmissionGroup extends CommonDBTM
      */
     public static function effectiveSubjectFor(array $fields): string
     {
-        $subject = trim(self::repairEncoding((string) ($fields['subject'] ?? '')));
+        $subject = trim(LegacyEncoding::repair((string) ($fields['subject'] ?? '')));
 
         return $subject !== '' ? $subject : self::getDefaultSubject((string) ($fields['report_type'] ?? self::REPORT_COMERCIAL));
     }
@@ -279,7 +267,7 @@ class TransmissionGroup extends CommonDBTM
      */
     public static function effectiveBodyFor(array $fields): string
     {
-        $body = trim(self::repairEncoding((string) ($fields['body_html'] ?? '')));
+        $body = trim(LegacyEncoding::repair((string) ($fields['body_html'] ?? '')));
 
         return $body !== '' ? $body : self::getDefaultBody((string) ($fields['report_type'] ?? self::REPORT_COMERCIAL));
     }
@@ -306,20 +294,6 @@ class TransmissionGroup extends CommonDBTM
         $body = @file_get_contents($dir . $file);
 
         return $body === false ? '' : $body;
-    }
-
-    /**
-     * Some values were saved before this repair existed and are still
-     * HTML-encoded (no literal "<" but "&#60;"); decode them on the fly so
-     * they display and render correctly.
-     */
-    private static function repairEncoding(string $value): string
-    {
-        if (!str_contains($value, '<') && preg_match('/&#(?:60|62|38|34|39);/', $value) === 1) {
-            return Sanitizer::unsanitize($value);
-        }
-
-        return $value;
     }
 
     /**

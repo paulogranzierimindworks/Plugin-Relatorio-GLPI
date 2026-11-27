@@ -12,7 +12,6 @@
 namespace GlpiPlugin\Relatorioglpicomercial;
 
 use DateTimeImmutable;
-use Glpi\Toolbox\Sanitizer;
 
 /**
  * What goes into the PDF attached by a {@see TransmissionGroup}: which pages
@@ -361,8 +360,8 @@ class AttachmentConfig
 
         $decoded = json_decode($json, true);
         if (!is_array($decoded)) {
-            // Value that went through GLPI's input sanitizer before being stored.
-            $decoded = json_decode((string) Sanitizer::unsanitize($json), true);
+            // Value that went through GLPI 10's input sanitizer before being stored.
+            $decoded = json_decode(LegacyEncoding::repair($json), true);
         }
 
         return is_array($decoded) ? self::normalize($decoded, $report_type) : self::defaults($report_type);

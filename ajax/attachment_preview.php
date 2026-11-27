@@ -17,9 +17,6 @@
  * previewing does not invalidate the form's token and "Salvar" still works.
  */
 
-include('../../../inc/includes.php');
-
-use Glpi\Toolbox\Sanitizer;
 use GlpiPlugin\Relatorioglpicomercial\AttachmentComposer;
 use GlpiPlugin\Relatorioglpicomercial\AttachmentConfig;
 use GlpiPlugin\Relatorioglpicomercial\Report;
@@ -59,7 +56,7 @@ if (!array_key_exists($report_type, TransmissionGroup::getReportTypes())) {
     $report_type = (string) $group->fields['report_type'];
 }
 
-$attachment = Sanitizer::unsanitize((array) ($_POST['attachment'] ?? []));
+$attachment = $_POST['attachment'] ?? [];
 $config     = AttachmentConfig::normalize(is_array($attachment) ? $attachment : [], $report_type);
 
 $window_type = (string) ($_POST['window_type'] ?? $group->fields['window_type']);
@@ -81,7 +78,7 @@ if (!array_key_exists($window_type, ReportScheduler::getWindowTypes())) {
 $entity_config = TransmissionGroupEntity::getAllForGroup((int) $group->fields['id'])[$entities_id] ?? [];
 foreach (AttachmentConfig::ENTITY_FIELDS as $field) {
     if (isset($_POST[$field][$entities_id]) && is_scalar($_POST[$field][$entities_id])) {
-        $entity_config[$field] = (string) Sanitizer::unsanitize((string) $_POST[$field][$entities_id]);
+        $entity_config[$field] = (string) $_POST[$field][$entities_id];
     }
 }
 

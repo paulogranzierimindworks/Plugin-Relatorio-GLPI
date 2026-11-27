@@ -32,25 +32,15 @@
  */
 
 /** @phpstan-ignore theCodingMachineSafe.function (safe to assume this isn't already defined) */
-define('PLUGIN_RELATORIOGLPICOMERCIAL_VERSION', '2.2.1');
+define('PLUGIN_RELATORIOGLPICOMERCIAL_VERSION', '3.0.0');
 
 // Minimal GLPI version, inclusive
 /** @phpstan-ignore theCodingMachineSafe.function (safe to assume this isn't already defined) */
-define("PLUGIN_RELATORIOGLPICOMERCIAL_MIN_GLPI_VERSION", "10.0.0");
+define("PLUGIN_RELATORIOGLPICOMERCIAL_MIN_GLPI_VERSION", "11.0.0");
 
 // Maximum GLPI version, exclusive
 /** @phpstan-ignore theCodingMachineSafe.function (safe to assume this isn't already defined) */
-define("PLUGIN_RELATORIOGLPICOMERCIAL_MAX_GLPI_VERSION", "10.0.99");
-
-// GLPI 10.x has no global htmlescape() helper (added in 11.0); this plugin's
-// front scripts rely on it to escape output, so provide the same
-// implementation core uses from 11.0 onward when it is missing.
-if (!function_exists('htmlescape')) {
-    function htmlescape(mixed $str): string
-    {
-        return htmlspecialchars((string) $str);
-    }
-}
+define("PLUGIN_RELATORIOGLPICOMERCIAL_MAX_GLPI_VERSION", "11.0.99");
 
 /**
  * Init hooks of the plugin.
@@ -59,8 +49,6 @@ if (!function_exists('htmlescape')) {
 function plugin_init_relatorioglpicomercial(): void
 {
     global $PLUGIN_HOOKS;
-
-    $PLUGIN_HOOKS['csrf_compliant']['relatorioglpicomercial'] = true;
 
     if (!Plugin::isPluginActive('relatorioglpicomercial')) {
         return;

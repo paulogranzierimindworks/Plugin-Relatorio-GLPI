@@ -11,7 +11,6 @@
 
 namespace GlpiPlugin\Relatorioglpicomercial;
 
-use Auth;
 use Contract;
 use DateInterval;
 use DateTime;
@@ -25,7 +24,6 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Ticket;
 use TicketTask;
-use User;
 
 /**
  * Creates a client (entity) whose contract has number (contracted hours) = 0,
@@ -164,31 +162,6 @@ class SeedZeroContractCommand extends AbstractCommand
         }
 
         return sprintf('%04d-10', $year);
-    }
-
-    /**
-     * Same approach as SeedDemoDataCommand::loadUserSession (GLPI 10 has no core helper).
-     */
-    private function loadUserSession(string $username): void
-    {
-        $user = new User();
-        if (!$user->getFromDBbyName($username)) {
-            throw new InvalidArgumentException(
-                __('User name defined by --username option is invalid.')
-            );
-        }
-
-        $lang             = $_SESSION['glpilanguage'];
-        $session_use_mode = $_SESSION['glpi_use_mode'];
-
-        $auth = new Auth();
-        $auth->auth_succeded = true;
-        $auth->user = $user;
-        Session::init($auth);
-
-        $_SESSION['glpilanguage']  = $lang;
-        $_SESSION['glpi_use_mode'] = $session_use_mode;
-        Session::loadLanguage();
     }
 
     private function getOrCreateEntity(string $name): int
