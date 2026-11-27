@@ -11,7 +11,6 @@
 
 namespace GlpiPlugin\Relatorioglpicomercial;
 
-use Glpi\Toolbox\Sanitizer;
 use GLPIMailer;
 
 /**
@@ -60,7 +59,7 @@ class TransmissionGroupEntity
                 'last_sent_period' => $row['last_sent_period'],
             ];
             foreach (AttachmentConfig::ENTITY_FIELDS as $field) {
-                $configs[(int) $row['entities_id']][$field] = (string) Sanitizer::unsanitize((string) ($row[$field] ?? ''));
+                $configs[(int) $row['entities_id']][$field] = LegacyEncoding::repair((string) ($row[$field] ?? ''));
             }
         }
 
@@ -88,7 +87,7 @@ class TransmissionGroupEntity
      * @param array<int, mixed> $emails     entities_id => addresses, free-form
      * @param string            $period     Period key to stamp on newly configured entities
      * @param array<string, array<int, mixed>> $attachment Field of AttachmentConfig::ENTITY_FIELDS => entities_id => value,
-     *                                                     as submitted (sanitized by GLPI)
+     *                                                     as submitted
      * @param array<int, mixed> $glpi_groups entities_id => GLPI group whose members' e-mails also receive the report
      */
     public static function saveAll(
@@ -267,15 +266,13 @@ class TransmissionGroupEntity
     }
 
     /**
-     * A one-line value from the sanitized $_POST, trimmed and capped to the
-     * column size, then escaped again for the query.
+     * A one-line value from $_POST, trimmed and capped to the column size.
      */
     private static function storableLine(mixed $value): string
     {
-        $value = is_scalar($value) ? (string) Sanitizer::unsanitize((string) $value) : '';
-        $value = mb_substr(trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $value)), 0, 255);
+        $value = is_scalar($value) ? (string) $value : '';
 
-        return Sanitizer::sanitize($value);
+        return mb_substr(trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $value)), 0, 255);
     }
 
     /** Store the addresses in a single, predictable shape. */

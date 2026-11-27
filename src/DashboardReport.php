@@ -12,7 +12,7 @@
 namespace GlpiPlugin\Relatorioglpicomercial;
 
 use DbUtils;
-use QueryExpression;
+use Glpi\DBAL\QueryExpression;
 
 /**
  * Data layer of the "Dashboard de Chamados" report (Power BI-style page with
@@ -211,7 +211,7 @@ class DashboardReport
             'SELECT'  => [
                 'glpi_tickettasks.tickets_id',
                 'glpi_tickettasks.users_id_tech',
-                new QueryExpression('SUM(glpi_tickettasks.actiontime) AS segundos'),
+                new QueryExpression('SUM(glpi_tickettasks.actiontime)', 'segundos'),
             ],
             'FROM'    => 'glpi_tickettasks',
             'WHERE'   => [
@@ -331,7 +331,7 @@ class DashboardReport
                 'glpi_tickets_users.tickets_id',
                 'glpi_tickets_users.type',
                 'glpi_users.id AS users_id',
-                new QueryExpression("TRIM(CONCAT(COALESCE(glpi_users.firstname, ''), ' ', COALESCE(glpi_users.realname, ''))) AS nome"),
+                new QueryExpression("TRIM(CONCAT(COALESCE(glpi_users.firstname, ''), ' ', COALESCE(glpi_users.realname, '')))", 'nome'),
                 'glpi_users.name AS login',
             ],
             'FROM'       => 'glpi_tickets_users',
@@ -589,7 +589,7 @@ class DashboardReport
         $users = $DB->request([
             'SELECT' => [
                 'glpi_users.id',
-                new QueryExpression("TRIM(CONCAT(COALESCE(glpi_users.firstname, ''), ' ', COALESCE(glpi_users.realname, ''))) AS nome"),
+                new QueryExpression("TRIM(CONCAT(COALESCE(glpi_users.firstname, ''), ' ', COALESCE(glpi_users.realname, '')))", 'nome'),
                 'glpi_users.name AS login',
             ],
             'FROM'   => 'glpi_users',

@@ -9,8 +9,6 @@
  * -------------------------------------------------------------------------
  */
 
-include('../../../inc/includes.php');
-
 use GlpiPlugin\Relatorioglpicomercial\EntityMailConfig;
 use GlpiPlugin\Relatorioglpicomercial\MailConfig;
 use GlpiPlugin\Relatorioglpicomercial\Menu;
@@ -20,9 +18,8 @@ use GlpiPlugin\Relatorioglpicomercial\ReportScheduler;
 
 Session::checkRight(Report::RIGHTNAME, UPDATE);
 
-// CSRF is validated by the kernel's CheckCsrfListener before this file runs
-// (the plugin declares "csrf_compliant"), and that check consumes the token,
-// so it must not be repeated here.
+// CSRF is validated by the kernel's CheckCsrfListener before this file runs,
+// and that check consumes the token, so it must not be repeated here.
 if (isset($_POST['update'])) {
     $config = MailConfig::validate($_POST);
     MailConfig::save($config);

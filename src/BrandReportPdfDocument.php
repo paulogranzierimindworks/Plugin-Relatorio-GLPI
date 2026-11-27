@@ -70,7 +70,7 @@ class BrandReportPdfDocument extends GLPIPDF
             'margin_footer' => 0,
         ]);
 
-        // GLPIPDF::__construct() already adds the first page in GLPI 10.x.
+        // GLPIPDF::__construct() already adds the first page.
         $this->SetTitle($heading);
         $this->SetSubject($eyebrow);
         $this->SetAuthor('Mindworks Informática Ltda');

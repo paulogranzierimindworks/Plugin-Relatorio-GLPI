@@ -9,8 +9,6 @@
  * -------------------------------------------------------------------------
  */
 
-include('../../../inc/includes.php');
-
 use GlpiPlugin\Relatorioglpicomercial\DashboardColumns;
 use GlpiPlugin\Relatorioglpicomercial\Report;
 

@@ -9,8 +9,6 @@
  * -------------------------------------------------------------------------
  */
 
-include('../../../inc/includes.php');
-
 use GlpiPlugin\Relatorioglpicomercial\Menu;
 use GlpiPlugin\Relatorioglpicomercial\ReportMailer;
 use GlpiPlugin\Relatorioglpicomercial\ReportScheduler;
@@ -19,9 +17,8 @@ use GlpiPlugin\Relatorioglpicomercial\TransmissionGroupEntity;
 
 $item = new TransmissionGroup();
 
-// CSRF is validated by the kernel's CheckCsrfListener before this file runs
-// (the plugin declares "csrf_compliant"), and that check consumes the token,
-// so it must not be repeated here.
+// CSRF is validated by the kernel's CheckCsrfListener before this file runs,
+// and that check consumes the token, so it must not be repeated here.
 if (isset($_POST['add'])) {
     $item->check(-1, CREATE, $_POST);
 

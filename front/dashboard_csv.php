@@ -9,8 +9,7 @@
  * -------------------------------------------------------------------------
  */
 
-include('../../../inc/includes.php');
-
+use Glpi\Exception\Http\BadRequestHttpException;
 use GlpiPlugin\Relatorioglpicomercial\DashboardColumns;
 use GlpiPlugin\Relatorioglpicomercial\DashboardRenderer;
 use GlpiPlugin\Relatorioglpicomercial\DashboardReport;
@@ -27,15 +26,15 @@ if (
     || !Report::isValidDate($filters['date_end'])
     || $filters['date_start'] > $filters['date_end']
 ) {
-    Html::displayErrorAndDie('Invalid date range');
+    throw new BadRequestHttpException('Invalid date range');
 }
 
 if ($filters['entities_id'] < 0 || ($filters['entities_id'] > 0 && !Session::haveAccessToEntity($filters['entities_id']))) {
-    Html::displayErrorAndDie('Invalid entity');
+    throw new BadRequestHttpException('Invalid entity');
 }
 
 if (!in_array($table, [ReportCsv::TABLE_TICKETS, ReportCsv::TABLE_CATEGORIES], true)) {
-    Html::displayErrorAndDie('Invalid "table" parameter');
+    throw new BadRequestHttpException('Invalid "table" parameter');
 }
 
 $rows = DashboardReport::getRows($filters);
@@ -48,12 +47,12 @@ if ($table === ReportCsv::TABLE_TICKETS) {
         ? DashboardColumns::sanitize($_GET['columns'])
         : DashboardColumns::getVisibleKeys((int) Session::getLoginUserID());
 
-    ReportCsv::stream(
+    return ReportCsv::stream(
         ReportCsv::filename('dashboard-chamados', $filters['date_start'], $filters['date_end']),
         ReportCsv::dashboardTickets($data, $visible)
     );
 } else {
-    ReportCsv::stream(
+    return ReportCsv::stream(
         ReportCsv::filename('dashboard-horas-categorias', $filters['date_start'], $filters['date_end']),
         ReportCsv::dashboardCategories($data)
     );

@@ -9,8 +9,6 @@
  * -------------------------------------------------------------------------
  */
 
-include('../../../inc/includes.php');
-
 use GlpiPlugin\Relatorioglpicomercial\DashboardMenu;
 use GlpiPlugin\Relatorioglpicomercial\DashboardRenderer;
 use GlpiPlugin\Relatorioglpicomercial\DashboardReport;
@@ -20,7 +18,6 @@ use GlpiPlugin\Relatorioglpicomercial\ReportCsv;
 Session::checkRight(Report::DASHBOARD_RIGHTNAME, READ);
 
 Html::header(DashboardMenu::getMenuName(), $_SERVER['PHP_SELF'], 'tools', DashboardMenu::class);
-Html::requireJs('charts');
 
 $filters           = DashboardReport::filtersFromRequest($_GET);
 $entities_id       = $filters['entities_id'];

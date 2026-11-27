@@ -11,6 +11,9 @@
 
 namespace GlpiPlugin\Relatorioglpicomercial;
 
+use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\Response;
+
 /**
  * Exports the report tables as CSV files.
  *
@@ -206,25 +209,19 @@ class ReportCsv
     }
 
     /**
-     * Sends the table as a file download and stops the request.
+     * The table as a download response. GLPI 11 runs the front scripts inside a
+     * Symfony controller, so a script hands its response back (`return ...`)
+     * instead of writing headers and bytes by itself.
      *
      * @param array{headers: list<string>, rows: list<list<string>>} $table
      */
-    public static function stream(string $filename, array $table): void
+    public static function stream(string $filename, array $table): Response
     {
-        $csv = self::toCsv($table['headers'], $table['rows']);
-
-        while (ob_get_level() > 0) {
-            ob_end_clean();
-        }
-
-        header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
-        header('Content-Length: ' . strlen($csv));
-        header('Cache-Control: private, max-age=0, must-revalidate');
-        header('Pragma: public');
-
-        echo $csv;
+        return new Response(self::toCsv($table['headers'], $table['rows']), 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $filename),
+            'Cache-Control'       => 'private, must-revalidate',
+        ]);
     }
 
     /**

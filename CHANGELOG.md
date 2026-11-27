@@ -11,6 +11,22 @@ Branch: `updates-request-25-09`
 ### Adicionado
 - Botão **Exportar CSV** em cada tabela das telas: **Chamados** e **Horas por categoria** do Relatório por Cliente, **Horas contratadas x trabalhadas** do Relatório Geral, e **Chamados** e **Horas Categorias** do Dashboard de Chamados (este com as colunas escolhidas na tela, como o PDF). Os arquivos abrem direto no Excel em português (UTF-8 com BOM, separador `;`, vírgula decimal) e trazem o período no nome. Endpoints `front/report_csv.php` e `front/dashboard_csv.php`, com as mesmas permissões das telas.
 
+## [3.0.0] - 2026-11-27
+
+### Alterado
+- **Plugin migrado para o GLPI 11.0.x** (`>= 11.0.0` e `< 11.0.99`), com as mesmas funcionalidades da 2.2.1. O GLPI 10 deixa de ser suportado: continue na 2.2.x se ainda estiver nele.
+- Envio de e-mail pelo `GLPIMailer` do GLPI 11 (Symfony Mailer): cabeçalhos, destinatários, assunto, corpo HTML e anexos usam a API de `Email`, e o erro vem de `getError()`.
+- PDFs (relatório por cliente, geral e dashboard) são devolvidos como resposta HTTP pelos scripts `front/*_pdf.php`, em vez de o TCPDF escrever cabeçalhos e bytes direto na saída.
+- O GLPI 11 não codifica mais o `$_POST` em HTML nem exige valores já escapados para o SQL: removido o uso de `Sanitizer` (formulários, aba de anexo, pré-visualização e configuração de e-mail). Valores gravados pelo plugin no GLPI 10 ainda vêm codificados (`&#60;`) e são decodificados na leitura (`LegacyEncoding`).
+- `QueryExpression` passa a vir de `Glpi\DBAL`, com o alias no segundo argumento; a migração do anexo (`hook.php`) não escapa mais o JSON à mão.
+- Scripts `front/` e `ajax/` não incluem mais `inc/includes.php`, e erros de requisição lançam `BadRequestHttpException`.
+- URLs do plugin usam o caminho `/plugins/relatorioglpicomercial/...` (o `Plugin::getWebDir()` está obsoleto no GLPI 11).
+- Os gráficos do **Dashboard de Chamados** são desenhados em SVG, sem biblioteca: o GLPI 11 trocou o Chartist pelo ECharts.
+- Removidos o `htmlescape()` de compatibilidade, o hook `csrf_compliant` (o GLPI 11 sempre valida o CSRF) e os `loadUserSession()` privados dos comandos de seed (o core agora tem um protegido, e o privado causava erro fatal).
+
+### Migração
+- Versão elevada para **3.0.0**, para o GLPI oferecer a atualização do plugin após o `db:update` do core. Nenhuma tabela ou coluna mudou.
+
 ## [2.2.1] - 2026-11-18
 
 ### Corrigido

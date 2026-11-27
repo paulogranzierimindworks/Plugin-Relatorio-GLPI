@@ -3,7 +3,7 @@
  # status KPIs and the detailed ticket table, using GLPI's own theme variables (light/dark follows the user's theme).
  # Rendered inline inside a regular GLPI page, so it is a fragment. Every style
  # is scoped under .rgc-dash so nothing leaks into the rest of GLPI. The donuts
- # are drawn by the Chartist build GLPI already ships (Html::requireJs('charts')).
+ # are plain inline SVG drawn by the script at the end, with no chart library.
  #}
 
 <style>
@@ -32,7 +32,6 @@
    .rgc-charts .rgc-panel { display: flex; flex-direction: column; }
    .rgc-donut { position: relative; height: 200px; }
    .rgc-donut svg { display: block; margin: 0 auto; }
-   .rgc-donut .ct-slice-donut { fill: none; }
    .rgc-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; line-height: 1.15; }
    .rgc-donut-total { font-size: 1.6rem; font-weight: 700; }
    .rgc-donut-caption { font-size: .65rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rgc-muted); }
@@ -384,9 +383,12 @@
 
 <script>
    window.addEventListener('load', function () {
-      if (typeof Chartist === 'undefined') {
-         return;
-      }
+      var NS = 'http://www.w3.org/2000/svg';
+      var size = 200;
+      var width = 34;
+      var radius = (size - width) / 2 - 8;
+      var circumference = 2 * Math.PI * radius;
+
       document.querySelectorAll('.rgc-dash .rgc-donut').forEach(function (el) {
          var series = [];
          try {
@@ -394,22 +396,41 @@
          } catch (e) {
             return;
          }
-         if (!series.length) {
+         var total = series.reduce(function (sum, s) { return sum + s.value; }, 0);
+         if (!series.length || total <= 0) {
             return;
          }
 
-         var width = 34;
-         var chart = new Chartist.Pie(el, {
-            labels: series.map(function (s) { return s.label; }),
-            series: series.map(function (s) { return s.value; })
-         }, {
-            donut: true,
-            donutWidth: width,
-            showLabel: false,
-            chartPadding: 8
-         });
+         var svg = document.createElementNS(NS, 'svg');
+         svg.setAttribute('viewBox', '0 0 ' + size + ' ' + size);
+         svg.setAttribute('width', size);
+         svg.setAttribute('height', size);
 
-         var total = series.reduce(function (sum, s) { return sum + s.value; }, 0);
+         // One stroked circle per slice, rotated to start where the previous one ended.
+         var offset = 0;
+         series.forEach(function (s) {
+            if (s.value <= 0) {
+               return;
+            }
+            var length = circumference * s.value / total;
+            var slice = document.createElementNS(NS, 'circle');
+            slice.setAttribute('cx', size / 2);
+            slice.setAttribute('cy', size / 2);
+            slice.setAttribute('r', radius);
+            slice.setAttribute('fill', 'none');
+            slice.setAttribute('stroke', s.color);
+            slice.setAttribute('stroke-width', width);
+            slice.setAttribute('stroke-dasharray', length + ' ' + (circumference - length));
+            slice.setAttribute('stroke-dashoffset', -offset);
+            slice.setAttribute('transform', 'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')');
+            var title = document.createElementNS(NS, 'title');
+            title.textContent = s.label + ': ' + s.value + ' (' + s.pct + ')';
+            slice.appendChild(title);
+            svg.appendChild(slice);
+            offset += length;
+         });
+         el.appendChild(svg);
+
          var center = document.createElement('div');
          center.className = 'rgc-donut-center';
          var totalEl = document.createElement('span');
@@ -421,14 +442,6 @@
          center.appendChild(totalEl);
          center.appendChild(captionEl);
          el.appendChild(center);
-
-         chart.on('draw', function (context) {
-            if (context.type === 'slice') {
-               context.element.attr({
-                  style: 'stroke: ' + series[context.index].color + '; stroke-width: ' + width + 'px'
-               });
-            }
-         });
       });
    });
 </script>

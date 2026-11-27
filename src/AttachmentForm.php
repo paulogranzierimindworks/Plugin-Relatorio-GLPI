@@ -12,7 +12,6 @@
 namespace GlpiPlugin\Relatorioglpicomercial;
 
 use Html;
-use Plugin;
 
 /**
  * "Anexo PDF" card of the {@see TransmissionGroup} form: which pages of the
@@ -126,7 +125,7 @@ class AttachmentForm
 
         echo "</div></div></div>";
 
-        $preview_url = Plugin::getWebDir('relatorioglpicomercial') . '/ajax/attachment_preview.php';
+        $preview_url = '/plugins/relatorioglpicomercial/ajax/attachment_preview.php';
         echo Html::scriptBlock(
             'window.plugin_relatorioglpicomercial_preview_url = ' . json_encode($preview_url, JSON_HEX_TAG | JSON_HEX_AMP) . ';'
         );
