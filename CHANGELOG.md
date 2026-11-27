@@ -6,6 +6,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 Branch: `updates-request-25-09`
 
+## [Não lançado]
+
+### Adicionado
+- **Relatório Geral (horas x contrato)**: botão **Colunas** na tabela, igual ao do Dashboard de Chamados. Cada usuário escolhe quais colunas ver (Cliente, Contrato, Contratadas, Trabalhadas, Consumo e Barra de consumo), com "Marcar todas" e "Restaurar padrão". A escolha é salva por usuário (`glpi_configs`, contexto `plugin:relatorioglpicomercial:general`) e o **Exportar PDF** sai com as mesmas colunas (a barra de consumo fica só na tela). O padrão continua sendo o layout de antes.
+
+### Alterado
+- A lógica de preferência de colunas foi extraída para `ColumnPreferences`, base comum do Dashboard (`DashboardColumns`) e do relatório geral (`GeneralReportColumns`).
+
 ## [3.0.0] - 2026-11-27
 
 ### Alterado

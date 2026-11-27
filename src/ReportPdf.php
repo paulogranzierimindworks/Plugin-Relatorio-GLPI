@@ -34,6 +34,15 @@ class ReportPdf
 
     /** Relative width of each dashboard ticket column in the PDF. */
     private const DEFAULT_WEIGHT = 10;
+    /** Relative widths of the general report columns in the PDF. */
+    private const GENERAL_COLUMN_WEIGHTS = [
+        'cliente'     => 40,
+        'contrato'    => 24,
+        'contratadas' => 12,
+        'trabalhadas' => 12,
+        'consumo'     => 12,
+    ];
+
     private const COLUMN_WEIGHTS = [
         'id'                => 5,
         'tipo'              => 8,
@@ -112,19 +121,25 @@ class ReportPdf
         return $pdf;
     }
 
-    public static function streamGeneralReport(array $rows, string $date_start, string $date_end): Response
+    /**
+     * @param list<string>|null $visible column keys, see GeneralReportColumns (null: the defaults)
+     */
+    public static function streamGeneralReport(array $rows, string $date_start, string $date_end, ?array $visible = null): Response
     {
         return self::download(
-            self::buildGeneralReport($rows, $date_start, $date_end),
+            self::buildGeneralReport($rows, $date_start, $date_end, $visible),
             'relatorio-horas-por-cliente.pdf'
         );
     }
 
     /**
      * "Horas por Cliente" with the Mindworks chrome: KPI cards and the
-     * contracted x worked hours of each client.
+     * contracted x worked hours of each client, in the columns the user
+     * picked on screen.
+     *
+     * @param list<string>|null $visible column keys, see GeneralReportColumns (null: the defaults)
      */
-    public static function buildGeneralReport(array $rows, string $date_start, string $date_end): BrandReportPdfDocument
+    public static function buildGeneralReport(array $rows, string $date_start, string $date_end, ?array $visible = null): BrandReportPdfDocument
     {
         $data = ReportRenderer::prepareGeneralData($rows, $date_start, $date_end);
 
@@ -147,7 +162,10 @@ class ReportPdf
         ]);
 
         $pdf->writeBody(
-            TemplateRenderer::getInstance()->render('@relatorioglpicomercial/pdf/report_general.html.twig', $data)
+            TemplateRenderer::getInstance()->render(
+                '@relatorioglpicomercial/pdf/report_general.html.twig',
+                $data + ['columns' => self::generalPdfColumns($visible ?? GeneralReportColumns::getDefaultKeys())]
+            )
         );
 
         return $pdf;
@@ -305,6 +323,47 @@ class ReportPdf
                 'field' => $column['field'],
                 'width' => number_format(($weights[$index] / $total) * 100, 2, '.', '') . '%',
                 'align' => str_contains($column['class'], 'rgc-left') ? 'left' : 'center',
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * The visible columns of the general report with their PDF width
+     * (percentage of the table) and alignment. The consumption bar is a
+     * screen-only visual and never goes to the PDF.
+     *
+     * @param list<string> $visible
+     * @return list<array{key: string, label: string, field: string, width: string, align: string}>
+     */
+    public static function generalPdfColumns(array $visible): array
+    {
+        $columns = array_values(array_filter(
+            GeneralReportColumns::describe($visible),
+            static fn (array $column): bool => $column['visible'] && $column['key'] !== 'barra'
+        ));
+        if ($columns === []) {
+            $columns = array_values(array_filter(
+                GeneralReportColumns::describe(['cliente']),
+                static fn (array $column): bool => $column['visible']
+            ));
+        }
+
+        $weights = array_map(
+            static fn (array $column): int => self::GENERAL_COLUMN_WEIGHTS[$column['key']] ?? 16,
+            $columns
+        );
+        $total = array_sum($weights);
+
+        $result = [];
+        foreach ($columns as $index => $column) {
+            $result[] = [
+                'key'   => $column['key'],
+                'label' => $column['label'],
+                'field' => $column['field'],
+                'width' => number_format(($weights[$index] / $total) * 100, 2, '.', '') . '%',
+                'align' => ($column['sort_type'] ?? '') === 'text' ? 'left' : 'center',
             ];
         }
 
