@@ -38,6 +38,7 @@ class ReportPdf
     private const GENERAL_COLUMN_WEIGHTS = [
         'cliente'     => 40,
         'contrato'    => 24,
+        'tipo'        => 18,
         'contratadas' => 12,
         'trabalhadas' => 12,
         'consumo'     => 12,

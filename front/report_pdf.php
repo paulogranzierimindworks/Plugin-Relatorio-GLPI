@@ -36,7 +36,15 @@ if ($tipo === 'cliente') {
 
     return ReportPdf::streamClientReport($entity, $tickets, $categories, $date_start, $date_end);
 } elseif ($tipo === 'geral') {
-    $rows = Report::getGeneralReport($date_start, $date_end, true, true);
+    $rows = Report::getGeneralReport(
+        $date_start,
+        $date_end,
+        true,
+        true,
+        ($_GET['include_deleted'] ?? '') === '1',
+        ($_GET['include_templates'] ?? '') === '1',
+        max(0, (int) ($_GET['contracttypes_id'] ?? 0))
+    );
 
     // The columns checked on screen travel in the URL; the saved preference is
     // only the fallback (e.g. a bookmarked PDF link).

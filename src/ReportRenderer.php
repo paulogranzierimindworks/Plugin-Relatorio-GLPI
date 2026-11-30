@@ -152,8 +152,10 @@ class ReportRenderer
             $row['percentual_css']        = self::usageCss((float) $row['percentual']);
             $row['contrato']              ??= '';
             $row['contrato_nome']         ??= $row['contrato'];
+            $row['tipo_contrato']         ??= '';
             $row['nome_sort']             = mb_strtolower((string) $row['nome']);
             $row['contrato_sort']         = mb_strtolower((string) $row['contrato_nome']);
+            $row['tipo_contrato_sort']    = mb_strtolower((string) $row['tipo_contrato']);
             return $row;
         }, $rows);
 

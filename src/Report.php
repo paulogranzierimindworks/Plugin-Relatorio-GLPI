@@ -11,6 +11,7 @@
 
 namespace GlpiPlugin\Relatorioglpicomercial;
 
+use Contract;
 use DateTime;
 use Entity;
 use Glpi\DBAL\QueryExpression;
@@ -26,6 +27,9 @@ class Report
 
     /** Separate right so a profile can see the ticket dashboard without the commercial report. */
     public const DASHBOARD_RIGHTNAME = 'plugin_relatorioglpicomercial_dashboard';
+
+    /** Shown as the contract type of a contract that has none. */
+    public const NO_CONTRACT_TYPE = 'Sem tipo';
 
     /**
      * Validate a "Y-m-d" date string (round-trip check, rejects malformed input).
@@ -189,11 +193,35 @@ class Report
      * contract name when the entity has more than one, '' otherwise, and
      * "contrato_nome" always carries it (the optional "Contrato" column).
      *
-     * @return array<int, array{entities_id: int, nome: string, horas_contratadas: float, contrato?: string, contrato_nome?: string}>
+     * Deleted contracts (trash) and contract templates are not counted, unless
+     * $include_deleted / $include_templates ask for them (the "Horas por
+     * Cliente" filters). With a period ($date_start/$date_end, "Y-m-d"), only
+     * the contracts in force during it are counted too (see
+     * isContractInForce()); without one (client lists of the configuration
+     * pages) every contract counts.
+     *
+     * Each row also carries "tipo_contrato", the contract type
+     * (glpi_contracttypes: banco de horas, suporte, projeto...) or "Sem tipo";
+     * an entity whose summed contracts have several types lists them all. With
+     * $contracttypes_id, only the contracts of that type are counted.
+     *
+     * A deleted or template contract always names itself in "contrato" (even
+     * when it is the entity's only one), with a "(na lixeira)" / "(modelo)"
+     * mark, so it never passes for a live contract on screen, PDF or CSV.
+     *
+     * @return array<int, array{entities_id: int, nome: string, horas_contratadas: float, tipo_contrato: string, contrato?: string, contrato_nome?: string}>
      */
-    public static function getEntitiesWithContract(bool $per_contract = false): array
-    {
+    public static function getEntitiesWithContract(
+        bool $per_contract = false,
+        ?string $date_start = null,
+        ?string $date_end = null,
+        bool $include_deleted = false,
+        bool $include_templates = false,
+        int $contracttypes_id = 0
+    ): array {
         global $DB;
+
+        $type_names = self::getContractTypeNames();
 
         $names = [];
         foreach (
@@ -206,37 +234,84 @@ class Report
             $names[(int) $entity['id']] = $entity['completename'];
         }
 
-        // One entry per contract: [entities_id, contract name, contracted hours].
+        $where = [];
+        if (!$include_deleted) {
+            $where['is_deleted'] = 0;
+        }
+        if (!$include_templates) {
+            $where['is_template'] = 0;
+        }
+        if ($contracttypes_id > 0) {
+            $where['contracttypes_id'] = $contracttypes_id;
+        }
+
+        // One entry per contract: [entities_id, contract name, contracted hours, deleted/template, contract type].
         $contracts = [];
         foreach (
             $DB->request([
-                'SELECT' => ['id', 'entities_id', 'name', 'num'],
+                'SELECT' => [
+                    'id', 'entities_id', 'name', 'template_name', 'num', 'is_deleted', 'is_template', 'contracttypes_id',
+                    'begin_date', 'duration', 'renewal', 'periodicity',
+                ],
                 'FROM'   => 'glpi_contracts',
+                'WHERE'  => $where,
                 'ORDER'  => 'id',
             ]) as $contract
         ) {
+            if (
+                $date_start !== null
+                && $date_end !== null
+                && !self::isContractInForce(
+                    $contract['begin_date'] !== null ? (string) $contract['begin_date'] : null,
+                    (int) $contract['duration'],
+                    (int) $contract['renewal'],
+                    (int) $contract['periodicity'],
+                    $date_start,
+                    $date_end
+                )
+            ) {
+                continue;
+            }
+            $contract_name = trim((string) $contract['name']);
+            $flagged       = false;
+            if ((int) $contract['is_template'] === 1) {
+                if ($contract_name === '') {
+                    $contract_name = trim((string) $contract['template_name']);
+                }
+                $contract_name = trim($contract_name . ' (modelo)');
+                $flagged       = true;
+            }
+            if ((int) $contract['is_deleted'] === 1) {
+                $contract_name = trim($contract_name . ' (na lixeira)');
+                $flagged       = true;
+            }
+
             $contracts[] = [
                 (int) $contract['entities_id'],
-                trim((string) $contract['name']),
+                $contract_name,
                 (float) $contract['num'],
+                $flagged,
+                $type_names[(int) $contract['contracttypes_id']] ?? self::NO_CONTRACT_TYPE,
             ];
         }
 
         if (!$per_contract) {
             $summed = [];
-            foreach ($contracts as [$entities_id, , $num]) {
+            $types  = [];
+            foreach ($contracts as [$entities_id, , $num, , $type]) {
                 $summed[$entities_id] = ($summed[$entities_id] ?? 0) + $num;
+                $types[$entities_id][$type] = true;
             }
             $contracts = [];
             foreach ($summed as $entities_id => $num) {
-                $contracts[] = [$entities_id, '', $num];
+                $contracts[] = [$entities_id, '', $num, false, implode(', ', array_keys($types[$entities_id]))];
             }
         }
 
         $per_entity = array_count_values(array_column($contracts, 0));
 
         $result = [];
-        foreach ($contracts as [$entities_id, $contract_name, $horas_contratadas]) {
+        foreach ($contracts as [$entities_id, $contract_name, $horas_contratadas, $flagged, $type]) {
             // Contracts with 0 hours are kept: active clients without a
             // contracted-hours allowance must still show up in the report.
             if ($horas_contratadas < 0 || !isset($names[$entities_id])) {
@@ -247,9 +322,10 @@ class Report
                 'entities_id'       => $entities_id,
                 'nome'              => trim(end($segments)),
                 'horas_contratadas' => $horas_contratadas,
+                'tipo_contrato'     => (string) $type,
             ];
             if ($per_contract) {
-                $row['contrato']      = $per_entity[$entities_id] > 1 ? $contract_name : '';
+                $row['contrato']      = ($per_entity[$entities_id] > 1 || $flagged) ? $contract_name : '';
                 $row['contrato_nome'] = $contract_name;
             }
             $result[] = $row;
@@ -259,6 +335,63 @@ class Report
         usort($result, static fn (array $a, array $b): int => $a['entities_id'] <=> $b['entities_id']);
 
         return $result;
+    }
+
+    /**
+     * Contract types (glpi_contracttypes) by id.
+     *
+     * @return array<int, string>
+     */
+    public static function getContractTypeNames(): array
+    {
+        global $DB;
+
+        $names = [];
+        foreach ($DB->request(['SELECT' => ['id', 'name'], 'FROM' => 'glpi_contracttypes', 'ORDER' => 'name']) as $type) {
+            $names[(int) $type['id']] = (string) $type['name'];
+        }
+
+        return $names;
+    }
+
+    /**
+     * Whether a contract is in force at some point of the [$date_start,
+     * $date_end] period (inclusive, "Y-m-d").
+     *
+     * The end date follows the one GLPI shows for the contract: start date +
+     * duration in months (+ periodicity for an express renewal), the contract
+     * covering up to the day before. A contract never expires when it has no
+     * duration or renews tacitly; one without a start date has no validity
+     * set in GLPI and is treated as in force.
+     */
+    public static function isContractInForce(
+        ?string $begin_date,
+        int $duration,
+        int $renewal,
+        int $periodicity,
+        string $date_start,
+        string $date_end
+    ): bool {
+        if ($begin_date === null || $begin_date === '') {
+            return true;
+        }
+
+        $begin = substr($begin_date, 0, 10);
+        if ($begin > $date_end) {
+            return false;
+        }
+
+        if ($duration <= 0 || $renewal === Contract::RENEWAL_TACIT) {
+            return true;
+        }
+
+        $months = $duration + ($renewal === Contract::RENEWAL_EXPRESS ? max($periodicity, 0) : 0);
+        $last_day = (new DateTime($begin))
+            ->modify('+' . $months . ' month')
+            ->modify('-1 day')
+            ->format('Y-m-d');
+
+        return $last_day >= $date_start;
     }
 
     /**
@@ -312,8 +445,11 @@ class Report
     }
 
     /**
-     * Entities with an active contract, contracted vs. worked hours in the
-     * given period, and the resulting percentage.
+     * Entities with a contract in force in the given period, contracted vs.
+     * worked hours in it, and the resulting percentage. Expired contracts are
+     * not counted; deleted and template ones only with $include_deleted /
+     * $include_templates (filters of the "Horas por Cliente" screen — the
+     * scheduled e-mails never use them).
      *
      * With $only_with_tickets, entities without any ticket opened in the period
      * are left out (the on-screen/PDF general report); their contracted hours
@@ -324,9 +460,13 @@ class Report
      * client with 2 contracts appears twice, each row carrying the entity's
      * full worked hours (tickets are not tied to a contract).
      *
+     * With $contracttypes_id, only the contracts of that type are counted (a
+     * client without one is left out).
+     *
      * @return array<int, array{
      *     entities_id: int,
      *     nome: string,
+     *     tipo_contrato: string,
      *     contrato?: string,
      *     contrato_nome?: string,
      *     horas_contratadas: float,
@@ -334,8 +474,15 @@ class Report
      *     percentual: float,
      * }>
      */
-    public static function getGeneralReport(string $date_start, string $date_end, bool $only_with_tickets = false, bool $per_contract = false): array
-    {
+    public static function getGeneralReport(
+        string $date_start,
+        string $date_end,
+        bool $only_with_tickets = false,
+        bool $per_contract = false,
+        bool $include_deleted = false,
+        bool $include_templates = false,
+        int $contracttypes_id = 0
+    ): array {
         global $DB;
 
         $worked = [];
@@ -360,7 +507,7 @@ class Report
         }
 
         $result = [];
-        foreach (self::getEntitiesWithContract($per_contract) as $entity) {
+        foreach (self::getEntitiesWithContract($per_contract, $date_start, $date_end, $include_deleted, $include_templates, $contracttypes_id) as $entity) {
             if ($only_with_tickets && !isset($worked[$entity['entities_id']])) {
                 continue;
             }

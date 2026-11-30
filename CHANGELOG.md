@@ -4,13 +4,19 @@ Todas as mudanças relevantes deste plugin são documentadas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
-Branch: `updates-request-25-09`
+Branch: `main` (GLPI 11.x, versão atual do plugin: 3.0.0)
 
-## [Não lançado]
+## [3.0.0] - 2026-11-30
 
 ### Adicionado
 - Botão **Exportar CSV** em cada tabela das telas: **Chamados** e **Horas por categoria** do Relatório por Cliente, **Horas contratadas x trabalhadas** do Relatório Geral, e **Chamados** e **Horas Categorias** do Dashboard de Chamados. O Relatório Geral e a tabela de chamados do Dashboard saem com as colunas escolhidas na tela, como o PDF (a barra de consumo fica só na tela). Os arquivos abrem direto no Excel em português (UTF-8 com BOM, separador `;`, vírgula decimal) e trazem o período no nome. Endpoints `front/report_csv.php` e `front/dashboard_csv.php`, com as mesmas permissões das telas.
 - **Relatório Geral (horas x contrato)**: botão **Colunas** na tabela, igual ao do Dashboard de Chamados. Cada usuário escolhe quais colunas ver (Cliente, Contrato, Contratadas, Trabalhadas, Consumo e Barra de consumo), com "Marcar todas" e "Restaurar padrão". A escolha é salva por usuário (`glpi_configs`, contexto `plugin:relatorioglpicomercial:general`) e o **Exportar PDF** sai com as mesmas colunas (a barra de consumo fica só na tela). O padrão continua sendo o layout de antes.
+- **Horas por Cliente** (Relatório Geral): filtros **Incluir os da lixeira** e **Incluir modelos (templates)** no formulário. Desmarcados por padrão; quando marcados, esses contratos entram na tabela e nos totais (respeitando a vigência no período), identificados como "(na lixeira)" / "(modelo)" ao lado do cliente e na coluna Contrato. O PDF e o CSV seguem os mesmos filtros; os e-mails automáticos nunca os incluem.
+
+- **Horas por Cliente**: coluna opcional **Tipo do contrato** (`glpi_contracttypes`: banco de horas, suporte, projeto...; "Sem tipo" quando o contrato não tem), sortável como as demais, e filtro **Tipo do contrato** na tela. O filtro vale também para o PDF e o CSV; clicar no cabeçalho da coluna agrupa as linhas por tipo.
+
+### Corrigido
+- **Relatório Geral** e resumo dos e-mails comerciais: contratos na lixeira, modelos (templates) e contratos fora de vigência no período deixam de ser somados nas horas contratadas. A vigência usa a data de início, a duração e a renovação do contrato, como o GLPI (`Report::isContractInForce()`).
 
 ### Alterado
 - A lógica de preferência de colunas foi extraída para `ColumnPreferences`, base comum do Dashboard (`DashboardColumns`) e do relatório geral (`GeneralReportColumns`).

@@ -22,7 +22,9 @@ alguns dados e ajustes do próprio GLPI:
 
 - **Contratos**: o campo **Número** de cada contrato deve conter as horas
   contratadas (ex.: `40`). Entidades sem contrato com horas não aparecem no
-  relatório geral nem recebem e-mail.
+  relatório geral nem recebem e-mail. Preencha também **Data de início**,
+  **Duração** e **Renovação**: só contam os contratos vigentes no período do
+  relatório.
 - **Chamados e tarefas**: as horas trabalhadas vêm da duração das **tarefas** dos
   chamados; chamados sem tarefas contam 0 h.
 - **E-mail (apenas para o envio automático)**: SMTP e remetente configurados em
@@ -96,6 +98,25 @@ e-mail não é afetado: todo cliente com contrato continua recebendo o resumo.
 
 Entidades sem nenhum contrato e entidades cujo nome completo contém
 `INATIVOS` não entram no relatório.
+
+Só contam os contratos **vigentes no período**: contratos na lixeira e modelos
+(templates) ficam sempre fora, e um contrato é vigente quando começa até o fim do
+período e termina a partir do início dele. O término segue o que o GLPI mostra:
+data de início + duração em meses (mais a periodicidade, na renovação expressa),
+valendo até a véspera. Contrato com renovação tácita, sem duração ou sem data de
+início é considerado vigente. A mesma regra vale para o resumo dos e-mails.
+
+Para conferência, o formulário tem os filtros **Incluir os da lixeira** e
+**Incluir modelos (templates)** (desmarcados por padrão). Marcados, esses
+contratos entram na tabela e nos totais, desde que vigentes no período, com a
+marca "(na lixeira)" ou "(modelo)" no nome do contrato. O PDF e o CSV seguem os
+filtros da tela; os e-mails automáticos nunca incluem esses contratos.
+
+O **Tipo do contrato** (campo de GLPI em Contratos, ex.: banco de horas, suporte,
+projeto) fica disponível como coluna opcional (botão **Colunas**) e como filtro
+na tela; contratos sem tipo aparecem como "Sem tipo". O filtro também vale para o
+PDF e o CSV. Com ele, só entram as horas contratadas dos contratos do tipo
+escolhido.
 
 ### Dashboard de Chamados
 

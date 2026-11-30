@@ -48,6 +48,7 @@ class GeneralReportColumns extends ColumnPreferences
         return [
             'cliente'     => $def(__('Cliente', 'relatorioglpicomercial'), self::GROUP_CLIENT, 'nome', 'nome_sort', 'text', '', '', true, 'glpi_entities.completename (último nível)'),
             'contrato'    => $def(__('Contrato', 'relatorioglpicomercial'), self::GROUP_CLIENT, 'contrato_nome', 'contrato_sort', 'text', '', '', false, 'glpi_contracts.name'),
+            'tipo'        => $def(__('Tipo do contrato', 'relatorioglpicomercial'), self::GROUP_CLIENT, 'tipo_contrato', 'tipo_contrato_sort', 'text', '', '', false, 'glpi_contracttypes.name (banco de horas, suporte, projeto...)'),
             'contratadas' => $def(__('Contratadas', 'relatorioglpicomercial'), self::GROUP_HOURS, 'horas_contratadas_fmt', 'horas_contratadas', 'num', 'total_contratadas_fmt', 'text-end text-nowrap', true, 'glpi_contracts.num'),
             'trabalhadas' => $def(__('Trabalhadas', 'relatorioglpicomercial'), self::GROUP_HOURS, 'horas_trabalhadas_fmt', 'horas_trabalhadas', 'num', 'total_trabalhadas_fmt', 'text-end text-nowrap', true, 'SUM(glpi_tickettasks.actiontime) no período'),
             'consumo'     => $def(__('Consumo', 'relatorioglpicomercial'), self::GROUP_HOURS, 'percentual_fmt', 'percentual', 'num', 'total_percentual_fmt', 'text-end text-nowrap fw-bold', true, 'calculado: trabalhadas / contratadas'),

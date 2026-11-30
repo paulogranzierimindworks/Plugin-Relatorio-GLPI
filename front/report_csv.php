@@ -51,7 +51,15 @@ if ($tipo === 'cliente') {
         throw new BadRequestHttpException('Invalid "table" parameter');
     }
 } elseif ($tipo === 'geral') {
-    $rows = Report::getGeneralReport($date_start, $date_end, true, true);
+    $rows = Report::getGeneralReport(
+        $date_start,
+        $date_end,
+        true,
+        true,
+        ($_GET['include_deleted'] ?? '') === '1',
+        ($_GET['include_templates'] ?? '') === '1',
+        max(0, (int) ($_GET['contracttypes_id'] ?? 0))
+    );
     $data = ReportRenderer::prepareGeneralData($rows, $date_start, $date_end);
 
     // Same rule as the PDF: the columns checked on screen travel in the URL; the

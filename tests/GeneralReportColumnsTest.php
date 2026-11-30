@@ -36,6 +36,23 @@ class GeneralReportColumnsTest extends TestCase
         $this->assertSame(GeneralReportColumns::getDefaultKeys(), GeneralReportColumns::sanitize(['bogus']));
     }
 
+    public function testContractTypeColumnIsOptionalAndSortable(): void
+    {
+        $this->assertNotContains('tipo', GeneralReportColumns::getDefaultKeys());
+
+        $data = ReportRenderer::prepareGeneralData([[
+            'entities_id'       => 1,
+            'nome'              => 'Cliente A',
+            'tipo_contrato'     => 'Banco de Horas',
+            'horas_contratadas' => 10.0,
+            'horas_trabalhadas' => 8.5,
+            'percentual'        => 85.0,
+        ]], '2026-11-01', '2026-11-30');
+
+        $this->assertSame('Banco de Horas', $data['rows'][0]['tipo_contrato']);
+        $this->assertSame('banco de horas', $data['rows'][0]['tipo_contrato_sort']);
+    }
+
     public function testEveryColumnPointsAtPreparedData(): void
     {
         $data = ReportRenderer::prepareGeneralData([[
