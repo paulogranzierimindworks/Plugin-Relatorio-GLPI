@@ -3,7 +3,7 @@
  # status KPIs and the detailed ticket table, using GLPI's own theme variables (light/dark follows the user's theme).
  # Rendered inline inside a regular GLPI page, so it is a fragment. Every style
  # is scoped under .rgc-dash so nothing leaks into the rest of GLPI. The donuts
- # are drawn by the Chartist build GLPI already ships (Html::requireJs('charts')).
+ # are plain inline SVG drawn by the script at the end, with no chart library.
  #}
 
 <style>
@@ -32,7 +32,6 @@
    .rgc-charts .rgc-panel { display: flex; flex-direction: column; }
    .rgc-donut { position: relative; height: 200px; }
    .rgc-donut svg { display: block; margin: 0 auto; }
-   .rgc-donut .ct-slice-donut { fill: none; }
    .rgc-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; line-height: 1.15; }
    .rgc-donut-total { font-size: 1.6rem; font-weight: 700; }
    .rgc-donut-caption { font-size: .65rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rgc-muted); }
@@ -77,7 +76,7 @@
       <div class="d-flex align-items-center gap-2">
          <small>{{ date_start_fmt }} – {{ date_end_fmt }}</small>
          {% if pdf_url is not empty %}
-            <a class="btn btn-sm btn-outline-secondary rgc-pdf-link" href="{{ pdf_url }}" target="_blank" rel="noopener">
+            <a class="btn btn-sm btn-outline-secondary rgc-columns-link" href="{{ pdf_url }}" target="_blank" rel="noopener">
                <i class="ti ti-file-type-pdf"></i>
                <span>{{ __('Exportar PDF', 'relatorioglpicomercial') }}</span>
             </a>
@@ -128,7 +127,14 @@
       {% endfor %}
 
       <div class="rgc-panel">
-         <h3>{{ __('Horas Categorias', 'relatorioglpicomercial') }}</h3>
+         <div class="rgc-panel-head">
+            <h3>{{ __('Horas Categorias', 'relatorioglpicomercial') }}</h3>
+            {% if csv_urls.categorias is defined %}
+               <a class="btn btn-sm btn-outline-secondary" href="{{ csv_urls.categorias }}" title="{{ __('Exportar CSV', 'relatorioglpicomercial') }}" aria-label="{{ __('Exportar CSV', 'relatorioglpicomercial') }}">
+                  <i class="ti ti-file-type-csv"></i>
+               </a>
+            {% endif %}
+         </div>
          <div class="rgc-hours-wrap">
             <table class="rgc-table rgc-cats">
                <thead>
@@ -173,6 +179,12 @@
          <h3>{{ __('Chamados', 'relatorioglpicomercial') }}</h3>
          <div class="rgc-panel-tools">
             <span class="rgc-col-status" role="status"></span>
+            {% if csv_urls.chamados is defined %}
+               <a class="btn btn-sm btn-outline-secondary rgc-columns-link" href="{{ csv_urls.chamados }}">
+                  <i class="ti ti-file-type-csv"></i>
+                  <span>{{ __('Exportar CSV', 'relatorioglpicomercial') }}</span>
+               </a>
+            {% endif %}
             <div class="dropdown">
                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
                        data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
@@ -328,9 +340,9 @@
          }, 400);
       }
 
-      // The PDF carries the columns checked right now, so it never depends on
-      // the (debounced) save having finished.
-      document.querySelectorAll('.rgc-pdf-link').forEach(function (link) {
+      // The PDF and the CSV carry the columns checked right now, so they never
+      // depend on the (debounced) save having finished.
+      document.querySelectorAll('.rgc-columns-link').forEach(function (link) {
          var base = link.getAttribute('href');
          link.addEventListener('click', function () {
             var url = new URL(base, window.location.href);
@@ -371,9 +383,12 @@
 
 <script>
    window.addEventListener('load', function () {
-      if (typeof Chartist === 'undefined') {
-         return;
-      }
+      var NS = 'http://www.w3.org/2000/svg';
+      var size = 200;
+      var width = 34;
+      var radius = (size - width) / 2 - 8;
+      var circumference = 2 * Math.PI * radius;
+
       document.querySelectorAll('.rgc-dash .rgc-donut').forEach(function (el) {
          var series = [];
          try {
@@ -381,22 +396,41 @@
          } catch (e) {
             return;
          }
-         if (!series.length) {
+         var total = series.reduce(function (sum, s) { return sum + s.value; }, 0);
+         if (!series.length || total <= 0) {
             return;
          }
 
-         var width = 34;
-         var chart = new Chartist.Pie(el, {
-            labels: series.map(function (s) { return s.label; }),
-            series: series.map(function (s) { return s.value; })
-         }, {
-            donut: true,
-            donutWidth: width,
-            showLabel: false,
-            chartPadding: 8
-         });
+         var svg = document.createElementNS(NS, 'svg');
+         svg.setAttribute('viewBox', '0 0 ' + size + ' ' + size);
+         svg.setAttribute('width', size);
+         svg.setAttribute('height', size);
 
-         var total = series.reduce(function (sum, s) { return sum + s.value; }, 0);
+         // One stroked circle per slice, rotated to start where the previous one ended.
+         var offset = 0;
+         series.forEach(function (s) {
+            if (s.value <= 0) {
+               return;
+            }
+            var length = circumference * s.value / total;
+            var slice = document.createElementNS(NS, 'circle');
+            slice.setAttribute('cx', size / 2);
+            slice.setAttribute('cy', size / 2);
+            slice.setAttribute('r', radius);
+            slice.setAttribute('fill', 'none');
+            slice.setAttribute('stroke', s.color);
+            slice.setAttribute('stroke-width', width);
+            slice.setAttribute('stroke-dasharray', length + ' ' + (circumference - length));
+            slice.setAttribute('stroke-dashoffset', -offset);
+            slice.setAttribute('transform', 'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')');
+            var title = document.createElementNS(NS, 'title');
+            title.textContent = s.label + ': ' + s.value + ' (' + s.pct + ')';
+            slice.appendChild(title);
+            svg.appendChild(slice);
+            offset += length;
+         });
+         el.appendChild(svg);
+
          var center = document.createElement('div');
          center.className = 'rgc-donut-center';
          var totalEl = document.createElement('span');
@@ -408,14 +442,6 @@
          center.appendChild(totalEl);
          center.appendChild(captionEl);
          el.appendChild(center);
-
-         chart.on('draw', function (context) {
-            if (context.type === 'slice') {
-               context.element.attr({
-                  style: 'stroke: ' + series[context.index].color + '; stroke-width: ' + width + 'px'
-               });
-            }
-         });
       });
    });
 </script>

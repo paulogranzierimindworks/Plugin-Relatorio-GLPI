@@ -9,8 +9,8 @@
  * -------------------------------------------------------------------------
  */
 
-include('../../../inc/includes.php');
-
+use Glpi\Exception\Http\BadRequestHttpException;
+use GlpiPlugin\Relatorioglpicomercial\GeneralReportColumns;
 use GlpiPlugin\Relatorioglpicomercial\Report;
 use GlpiPlugin\Relatorioglpicomercial\ReportPdf;
 
@@ -21,24 +21,30 @@ $date_start = (string) ($_GET['date_start'] ?? '');
 $date_end   = (string) ($_GET['date_end'] ?? '');
 
 if (!Report::isValidDate($date_start) || !Report::isValidDate($date_end) || $date_start > $date_end) {
-    Html::displayErrorAndDie('Invalid date range');
+    throw new BadRequestHttpException('Invalid date range');
 }
 
 if ($tipo === 'cliente') {
     $entities_id = (int) ($_GET['entities_id'] ?? 0);
     if (!Report::entityExists($entities_id)) {
-        Html::displayErrorAndDie('Invalid entity');
+        throw new BadRequestHttpException('Invalid entity');
     }
 
     $tickets    = Report::getTicketsForEntity($entities_id, $date_start, $date_end);
     $categories = Report::getHoursByCategory($tickets);
     $entity     = Entity::getById($entities_id)->fields;
 
-    ReportPdf::streamClientReport($entity, $tickets, $categories, $date_start, $date_end);
+    return ReportPdf::streamClientReport($entity, $tickets, $categories, $date_start, $date_end);
 } elseif ($tipo === 'geral') {
     $rows = Report::getGeneralReport($date_start, $date_end, true, true);
 
-    ReportPdf::streamGeneralReport($rows, $date_start, $date_end);
+    // The columns checked on screen travel in the URL; the saved preference is
+    // only the fallback (e.g. a bookmarked PDF link).
+    $visible = isset($_GET['columns']) && is_array($_GET['columns'])
+        ? GeneralReportColumns::sanitize($_GET['columns'])
+        : GeneralReportColumns::getVisibleKeys((int) Session::getLoginUserID());
+
+    return ReportPdf::streamGeneralReport($rows, $date_start, $date_end, $visible);
 } else {
-    Html::displayErrorAndDie('Invalid "tipo" parameter');
+    throw new BadRequestHttpException('Invalid "tipo" parameter');
 }

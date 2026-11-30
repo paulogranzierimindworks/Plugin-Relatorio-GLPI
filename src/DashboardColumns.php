@@ -11,15 +11,11 @@
 
 namespace GlpiPlugin\Relatorioglpicomercial;
 
-use Config;
-
 /**
  * Columns of the ticket table of the "Dashboard de Chamados" and which of them
- * each user chose to see. The choice is stored per user in glpi_configs (one
- * comma-separated list of column keys), so it follows the user across browsers
- * and needs no table of its own.
+ * each user chose to see (see ColumnPreferences for how the choice is stored).
  */
-class DashboardColumns
+class DashboardColumns extends ColumnPreferences
 {
     public const CONTEXT = 'plugin:relatorioglpicomercial:dashboard';
 
@@ -130,103 +126,5 @@ class DashboardColumns
             self::GROUP_DATES  => __('Datas e prazos', 'relatorioglpicomercial'),
             self::GROUP_HOURS  => __('Horas e tempos', 'relatorioglpicomercial'),
         ];
-    }
-
-    /**
-     * @return list<string>
-     */
-    public static function getDefaultKeys(): array
-    {
-        return array_keys(array_filter(
-            self::getCatalog(),
-            static fn (array $column): bool => $column['default']
-        ));
-    }
-
-    /**
-     * Keeps only known keys, without duplicates, in catalog order. An empty
-     * result falls back to the default columns: a table with no column at all
-     * is never what the user wants.
-     *
-     * @param array<mixed> $keys
-     * @return list<string>
-     */
-    public static function sanitize(array $keys): array
-    {
-        $wanted = array_flip(array_filter($keys, 'is_string'));
-        $valid  = array_values(array_filter(
-            array_keys(self::getCatalog()),
-            static fn (string $key): bool => isset($wanted[$key])
-        ));
-
-        return $valid !== [] ? $valid : self::getDefaultKeys();
-    }
-
-    /**
-     * @return list<string>
-     */
-    public static function getVisibleKeys(int $users_id): array
-    {
-        if ($users_id <= 0) {
-            return self::getDefaultKeys();
-        }
-
-        $stored = Config::getConfigurationValue(self::CONTEXT, self::configName($users_id));
-        if (!is_string($stored) || $stored === '') {
-            return self::getDefaultKeys();
-        }
-
-        return self::sanitize(explode(',', $stored));
-    }
-
-    /**
-     * @param array<mixed> $keys
-     * @return list<string> the keys actually stored
-     */
-    public static function save(int $users_id, array $keys): array
-    {
-        $keys = self::sanitize($keys);
-
-        if ($users_id > 0) {
-            Config::setConfigurationValues(self::CONTEXT, [self::configName($users_id) => implode(',', $keys)]);
-        }
-
-        return $keys;
-    }
-
-    public static function reset(int $users_id): void
-    {
-        if ($users_id > 0) {
-            Config::deleteConfigurationValues(self::CONTEXT, [self::configName($users_id)]);
-        }
-    }
-
-    /**
-     * Catalog entries flagged with the user's choice, ready for the template.
-     *
-     * @param list<string> $visible_keys
-     * @return list<array{key: string, label: string, group: string, field: string, class: string, source: string, visible: bool}>
-     */
-    public static function describe(array $visible_keys): array
-    {
-        $columns = [];
-        foreach (self::getCatalog() as $key => $column) {
-            $columns[] = [
-                'key'     => $key,
-                'label'   => $column['label'],
-                'group'   => $column['group'],
-                'field'   => $column['field'],
-                'class'   => $column['class'],
-                'source'  => $column['source'],
-                'visible' => in_array($key, $visible_keys, true),
-            ];
-        }
-
-        return $columns;
-    }
-
-    private static function configName(int $users_id): string
-    {
-        return 'columns_' . $users_id;
     }
 }

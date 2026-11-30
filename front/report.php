@@ -9,10 +9,9 @@
  * -------------------------------------------------------------------------
  */
 
-include('../../../inc/includes.php');
-
 use GlpiPlugin\Relatorioglpicomercial\Menu;
 use GlpiPlugin\Relatorioglpicomercial\Report;
+use GlpiPlugin\Relatorioglpicomercial\ReportCsv;
 use GlpiPlugin\Relatorioglpicomercial\ReportRenderer;
 
 Session::checkRight(Report::RIGHTNAME, READ);
@@ -82,17 +81,21 @@ if (!$has_valid_dates) {
         $query['entities_id'] = $entities_id;
     }
     $pdf_url = 'report_pdf.php?' . http_build_query($query);
+    $csv_url = static fn (string $table): string => 'report_csv.php?' . http_build_query($query + ['table' => $table]);
 
     if ($tipo === 'cliente') {
         $tickets    = Report::getTicketsForEntity($entities_id, $date_start, $date_end);
         $categories = Report::getHoursByCategory($tickets);
         $entity     = Entity::getById($entities_id)->fields;
 
-        echo ReportRenderer::renderClientReport($entity, $tickets, $categories, $date_start, $date_end, $pdf_url);
+        echo ReportRenderer::renderClientReport($entity, $tickets, $categories, $date_start, $date_end, $pdf_url, [
+            ReportCsv::TABLE_TICKETS    => $csv_url(ReportCsv::TABLE_TICKETS),
+            ReportCsv::TABLE_CATEGORIES => $csv_url(ReportCsv::TABLE_CATEGORIES),
+        ]);
     } else {
         $rows = Report::getGeneralReport($date_start, $date_end, true, true);
 
-        echo ReportRenderer::renderGeneralReport($rows, $date_start, $date_end, $pdf_url);
+        echo ReportRenderer::renderGeneralReport($rows, $date_start, $date_end, $pdf_url, 'report_csv.php?' . http_build_query($query));
     }
 }
 

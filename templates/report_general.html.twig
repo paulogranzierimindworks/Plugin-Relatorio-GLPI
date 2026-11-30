@@ -1,6 +1,10 @@
 {#
  # On-screen general report (contracted vs. worked hours). Same rules as
  # report_client.html.twig: a fragment built from GLPI's own Tabler components.
+ #
+ # The table columns are the ones of GeneralReportColumns; each user picks
+ # which of them to see (same picker as the "Dashboard de Chamados"). Hidden
+ # columns stay in the markup with .rgc-col-hidden, so toggling needs no reload.
  #}
 
 {% include '@relatorioglpicomercial/_report_header.html.twig' with {
@@ -9,6 +13,7 @@
    'date_start_fmt': date_start_fmt,
    'date_end_fmt': date_end_fmt,
    'pdf_url': pdf_url,
+   'pdf_class': 'rgc-general-columns-link',
 } only %}
 
 <div class="row row-cards mb-3">
@@ -40,50 +45,106 @@
    </div>
 </div>
 
-<div class="card mb-3">
+{% set visible_columns = columns|filter(c => c.visible) %}
+{% set first_visible = (visible_columns|first).key %}
+{% set has_contrato = 'contrato' in visible_columns|map(c => c.key) %}
+{% set totals = {
+   'total_contratadas_fmt': total_contratadas_fmt,
+   'total_trabalhadas_fmt': total_trabalhadas_fmt,
+   'total_percentual_fmt': total_percentual_fmt ~ '%',
+} %}
+
+<div class="card mb-3" id="rgc-general-panel"
+     data-columns-url="{{ columns_url }}"
+     data-defaults="{{ default_columns|json_encode|e('html_attr') }}"
+     data-total-label="{{ __('Total', 'relatorioglpicomercial') }}"
+     data-msg-saved="{{ __('Preferência salva', 'relatorioglpicomercial') }}"
+     data-msg-error="{{ __('Não foi possível salvar a preferência', 'relatorioglpicomercial') }}">
    <div class="card-header">
       <h3 class="card-title">
          <i class="ti ti-clock-hour-4 me-2"></i>{{ __('Horas contratadas x trabalhadas', 'relatorioglpicomercial') }}
       </h3>
+      <div class="card-actions d-flex align-items-center gap-2">
+         <span class="text-secondary small rgc-col-status" role="status"></span>
+         {% if csv_url is not empty %}
+            <a class="btn btn-sm btn-outline-secondary rgc-general-columns-link" href="{{ csv_url }}">
+               <i class="ti ti-file-type-csv"></i>
+               <span>{{ __('Exportar CSV', 'relatorioglpicomercial') }}</span>
+            </a>
+         {% endif %}
+         <div class="dropdown">
+            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                    data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+               <i class="ti ti-columns"></i> {{ __('Colunas', 'relatorioglpicomercial') }}
+            </button>
+            <div class="dropdown-menu dropdown-menu-end rgc-colmenu">
+               <div class="rgc-colactions">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-rgc-action="all">{{ __('Marcar todas', 'relatorioglpicomercial') }}</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-rgc-action="defaults">{{ __('Restaurar padrão', 'relatorioglpicomercial') }}</button>
+               </div>
+               {% for group_key, group_label in column_groups %}
+                  <div class="rgc-colgroup">{{ group_label }}</div>
+                  {% for col in columns|filter(c => c.group == group_key) %}
+                     <label class="dropdown-item" title="{{ col.source }}">
+                        <input type="checkbox" class="form-check-input m-0 rgc-col-toggle" value="{{ col.key }}"{{ col.visible ? ' checked' : '' }}>
+                        <span>{{ col.label }}</span>
+                     </label>
+                  {% endfor %}
+               {% endfor %}
+            </div>
+         </div>
+      </div>
    </div>
 
    <div class="table-responsive">
-      <table class="table table-hover card-table" id="rgc-general-table">
+      <table class="table table-hover card-table{{ has_contrato ? ' rgc-has-contrato' : '' }}" id="rgc-general-table">
          <thead>
             <tr>
-               <th class="rgc-sortable" data-sort-type="text" role="button" tabindex="0" aria-sort="none">{{ __('Cliente', 'relatorioglpicomercial') }}<span class="rgc-sort-icon ms-1"></span></th>
-               <th class="rgc-sortable text-end" data-sort-type="num" role="button" tabindex="0" aria-sort="none">{{ __('Contratadas', 'relatorioglpicomercial') }}<span class="rgc-sort-icon ms-1"></span></th>
-               <th class="rgc-sortable text-end" data-sort-type="num" role="button" tabindex="0" aria-sort="none">{{ __('Trabalhadas', 'relatorioglpicomercial') }}<span class="rgc-sort-icon ms-1"></span></th>
-               <th class="rgc-sortable text-end" data-sort-type="num" role="button" tabindex="0" aria-sort="none">{{ __('Consumo', 'relatorioglpicomercial') }}<span class="rgc-sort-icon ms-1"></span></th>
-               <th class="d-none d-md-table-cell" style="width: 14%;"></th>
+               {% for col in columns %}
+                  {% set hidden = col.visible ? '' : ' rgc-col-hidden' %}
+                  {% if col.key == 'barra' %}
+                     <th data-col="barra" class="d-none d-md-table-cell{{ hidden }}" style="width: 14%;" title="{{ col.source }}"></th>
+                  {% else %}
+                     <th data-col="{{ col.key }}" class="rgc-sortable{{ 'text-end' in col.class ? ' text-end' : '' }}{{ hidden }}"
+                         data-sort-type="{{ col.sort_type }}" role="button" tabindex="0" aria-sort="none"
+                         title="{{ col.source }}">{{ col.label }}<span class="rgc-sort-icon ms-1"></span></th>
+                  {% endif %}
+               {% endfor %}
             </tr>
          </thead>
          <tbody>
             {% for row in rows %}
                <tr>
-                  <td data-sort-value="{{ row.nome|lower }}">
-                     {% if can_link_item %}
-                        <a href="{{ 'Entity'|itemtype_form_path(row.entities_id) }}">{{ row.nome }}</a>
+                  {% for col in columns %}
+                     {% set hidden = col.visible ? '' : ' rgc-col-hidden' %}
+                     {% if col.key == 'cliente' %}
+                        <td data-col="cliente" class="{{ hidden }}" data-sort-value="{{ row.nome_sort }}">
+                           {% if can_link_item %}
+                              <a href="{{ 'Entity'|itemtype_form_path(row.entities_id) }}">{{ row.nome }}</a>
+                           {% else %}
+                              {{ row.nome }}
+                           {% endif %}
+                           {% if row.contrato %}<span class="text-secondary small ms-1 rgc-contrato-suffix">— {{ row.contrato }}</span>{% endif %}
+                        </td>
+                     {% elseif col.key == 'consumo' %}
+                        <td data-col="consumo" class="{{ col.class }} {{ row.percentual_css }}{{ hidden }}" data-sort-value="{{ row.percentual }}">{{ row.percentual_fmt }}%</td>
+                     {% elseif col.key == 'barra' %}
+                        <td data-col="barra" class="d-none d-md-table-cell{{ hidden }}">
+                           <div class="progress progress-sm" role="progressbar"
+                                aria-valuenow="{{ row.percentual_fmt }}" aria-valuemin="0" aria-valuemax="100"
+                                aria-label="{{ row.nome }}">
+                              <div class="progress-bar {{ row.percentual_css|replace({'text-': 'bg-'}) }}"
+                                   style="width: {{ min(row.percentual, 100) }}%;"></div>
+                           </div>
+                        </td>
                      {% else %}
-                        {{ row.nome }}
+                        <td data-col="{{ col.key }}" class="{{ col.class }}{{ hidden }}" data-sort-value="{{ row[col.sort] }}">{{ row[col.field] }}</td>
                      {% endif %}
-                     {% if row.contrato %}<span class="text-secondary small ms-1">— {{ row.contrato }}</span>{% endif %}
-                  </td>
-                  <td class="text-end text-nowrap" data-sort-value="{{ row.horas_contratadas }}">{{ row.horas_contratadas_fmt }}</td>
-                  <td class="text-end text-nowrap" data-sort-value="{{ row.horas_trabalhadas }}">{{ row.horas_trabalhadas_fmt }}</td>
-                  <td class="text-end text-nowrap fw-bold {{ row.percentual_css }}" data-sort-value="{{ row.percentual }}">{{ row.percentual_fmt }}%</td>
-                  <td class="d-none d-md-table-cell">
-                     <div class="progress progress-sm" role="progressbar"
-                          aria-valuenow="{{ row.percentual_fmt }}" aria-valuemin="0" aria-valuemax="100"
-                          aria-label="{{ row.nome }}">
-                        <div class="progress-bar {{ row.percentual_css|replace({'text-': 'bg-'}) }}"
-                             style="width: {{ min(row.percentual, 100) }}%;"></div>
-                     </div>
-                  </td>
+                  {% endfor %}
                </tr>
             {% else %}
-               <tr>
-                  <td colspan="5" class="text-center text-secondary py-4">
+               <tr data-rgc-empty>
+                  <td colspan="{{ visible_columns|length }}" class="text-center text-secondary py-4">
                      {{ __('Nenhum cliente com contrato no período.', 'relatorioglpicomercial') }}
                   </td>
                </tr>
@@ -91,11 +152,16 @@
          </tbody>
          <tfoot>
             <tr class="table-active fw-bold">
-               <td>{{ __('Total', 'relatorioglpicomercial') }}</td>
-               <td class="text-end text-nowrap">{{ total_contratadas_fmt }}</td>
-               <td class="text-end text-nowrap">{{ total_trabalhadas_fmt }}</td>
-               <td class="text-end text-nowrap {{ total_percentual_css }}">{{ total_percentual_fmt }}%</td>
-               <td class="d-none d-md-table-cell"></td>
+               {% for col in columns %}
+                  {% set hidden = col.visible ? '' : ' rgc-col-hidden' %}
+                  {% if col.key == 'barra' %}
+                     <td data-col="barra" class="d-none d-md-table-cell{{ hidden }}"></td>
+                  {% elseif col.total %}
+                     <td data-col="{{ col.key }}" data-total="1" class="{{ col.class }}{{ col.key == 'consumo' ? ' ' ~ total_percentual_css : '' }}{{ hidden }}">{{ totals[col.total] }}</td>
+                  {% else %}
+                     <td data-col="{{ col.key }}" class="{{ hidden }}">{{ col.key == first_visible ? __('Total', 'relatorioglpicomercial') : '' }}</td>
+                  {% endif %}
+               {% endfor %}
             </tr>
          </tfoot>
       </table>
@@ -108,6 +174,12 @@
    #rgc-general-table th[aria-sort="ascending"] .rgc-sort-icon::after { content: "\25B2"; font-size: .7em; }
    #rgc-general-table th[aria-sort="descending"] .rgc-sort-icon::after { content: "\25BC"; font-size: .7em; }
    #rgc-general-table th[aria-sort="none"] .rgc-sort-icon::after { content: "\21C5"; font-size: .8em; opacity: .4; }
+   #rgc-general-table .rgc-col-hidden { display: none !important; }
+   #rgc-general-table.rgc-has-contrato .rgc-contrato-suffix { display: none; }
+   #rgc-general-panel .rgc-colmenu { min-width: 260px; max-height: 60vh; overflow-y: auto; padding: .25rem 0; }
+   #rgc-general-panel .rgc-colactions { display: flex; gap: .5rem; padding: .25rem 1rem .5rem; border-bottom: 1px solid var(--tblr-border-color, rgba(128, 128, 128, .3)); }
+   #rgc-general-panel .rgc-colgroup { padding: .5rem 1rem .1rem; font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tblr-secondary, rgba(128, 128, 128, .9)); }
+   #rgc-general-panel .rgc-colmenu label.dropdown-item { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
 </style>
 <script>
    (function () {
@@ -155,6 +227,131 @@
             if (e.key === 'Enter' || e.key === ' ') {
                e.preventDefault();
                sortBy(th);
+            }
+         });
+      });
+   })();
+
+   (function () {
+      var panel = document.getElementById('rgc-general-panel');
+      if (!panel || panel.getAttribute('data-columns-ready')) {
+         return;
+      }
+      panel.setAttribute('data-columns-ready', '1');
+
+      var table = document.getElementById('rgc-general-table');
+      var status = panel.querySelector('.rgc-col-status');
+      var toggles = Array.prototype.slice.call(panel.querySelectorAll('.rgc-col-toggle'));
+      var defaults = [];
+      try {
+         defaults = JSON.parse(panel.getAttribute('data-defaults') || '[]');
+      } catch (e) {}
+      var saveTimer = null;
+      var statusTimer = null;
+
+      function selectedKeys() {
+         return toggles.filter(function (t) { return t.checked; }).map(function (t) { return t.value; });
+      }
+
+      // "Total" goes in the first visible column, unless that column shows a total itself.
+      function refreshFooter() {
+         var labelCell = null;
+         table.querySelectorAll('tfoot td').forEach(function (td) {
+            if (td.hasAttribute('data-total')) {
+               if (labelCell === null && !td.classList.contains('rgc-col-hidden')) {
+                  labelCell = false;
+               }
+               return;
+            }
+            td.textContent = '';
+            if (labelCell === null && !td.classList.contains('rgc-col-hidden')) {
+               labelCell = td;
+            }
+         });
+         if (labelCell) {
+            labelCell.textContent = panel.getAttribute('data-total-label');
+         }
+      }
+
+      function apply() {
+         var keys = selectedKeys();
+         toggles.forEach(function (t) {
+            table.querySelectorAll('[data-col="' + t.value + '"]').forEach(function (cell) {
+               cell.classList.toggle('rgc-col-hidden', keys.indexOf(t.value) === -1);
+            });
+         });
+         table.classList.toggle('rgc-has-contrato', keys.indexOf('contrato') !== -1);
+         var empty = table.querySelector('tr[data-rgc-empty] td');
+         if (empty) {
+            empty.setAttribute('colspan', keys.length);
+         }
+         refreshFooter();
+      }
+
+      function say(message) {
+         status.textContent = message;
+         clearTimeout(statusTimer);
+         statusTimer = setTimeout(function () { status.textContent = ''; }, 2500);
+      }
+
+      function save() {
+         clearTimeout(saveTimer);
+         saveTimer = setTimeout(function () {
+            var body = new URLSearchParams();
+            body.append('save', '1');
+            selectedKeys().forEach(function (key) { body.append('columns[]', key); });
+
+            fetch(panel.getAttribute('data-columns-url'), {
+               method: 'POST',
+               credentials: 'same-origin',
+               headers: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'X-Glpi-Csrf-Token': typeof getAjaxCsrfToken === 'function' ? getAjaxCsrfToken() : ''
+               },
+               body: body
+            }).then(function (response) {
+               say(panel.getAttribute(response.ok ? 'data-msg-saved' : 'data-msg-error'));
+            }).catch(function () {
+               say(panel.getAttribute('data-msg-error'));
+            });
+         }, 400);
+      }
+
+      // The PDF and the CSV carry the columns checked right now, so they never
+      // depend on the (debounced) save having finished.
+      document.querySelectorAll('.rgc-general-columns-link').forEach(function (link) {
+         var base = link.getAttribute('href');
+         link.addEventListener('click', function () {
+            var url = new URL(base, window.location.href);
+            url.searchParams.delete('columns[]');
+            selectedKeys().forEach(function (key) { url.searchParams.append('columns[]', key); });
+            link.setAttribute('href', url.toString());
+         });
+      });
+
+      function setSelection(keys) {
+         toggles.forEach(function (t) { t.checked = keys.indexOf(t.value) !== -1; });
+         apply();
+         save();
+      }
+
+      toggles.forEach(function (t) {
+         t.addEventListener('change', function () {
+            if (selectedKeys().length === 0) {
+               t.checked = true;
+               return;
+            }
+            apply();
+            save();
+         });
+      });
+
+      panel.querySelectorAll('[data-rgc-action]').forEach(function (button) {
+         button.addEventListener('click', function () {
+            if (button.getAttribute('data-rgc-action') === 'all') {
+               setSelection(toggles.map(function (t) { return t.value; }));
+            } else {
+               setSelection(defaults);
             }
          });
       });
