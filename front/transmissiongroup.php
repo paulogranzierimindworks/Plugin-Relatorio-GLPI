@@ -9,9 +9,9 @@
  * -------------------------------------------------------------------------
  */
 
-use GlpiPlugin\Relatorioglpicomercial\Menu;
 use GlpiPlugin\Relatorioglpicomercial\Report;
 use GlpiPlugin\Relatorioglpicomercial\TransmissionGroup;
+use GlpiPlugin\Relatorioglpicomercial\TransmissionGroupMenu;
 
 Session::checkRight(Report::RIGHTNAME, READ);
 
@@ -19,7 +19,7 @@ Html::header(
     TransmissionGroup::getTypeName(2),
     $_SERVER['PHP_SELF'],
     'tools',
-    Menu::class
+    TransmissionGroupMenu::class
 );
 
 if (TransmissionGroup::canCreate()) {

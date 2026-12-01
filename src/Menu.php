@@ -34,17 +34,11 @@ class Menu extends CommonGLPI
 
         $page = '/plugins/relatorioglpicomercial/front/report.php';
 
-        $links = ['search' => $page];
-
-        if (Session::haveRight(Report::RIGHTNAME, UPDATE)) {
-            $links['config'] = '/plugins/relatorioglpicomercial/front/transmissiongroup.php';
-        }
-
         return [
             'title' => static::getMenuName(),
             'page'  => $page,
             'icon'  => 'ti ti-report',
-            'links' => $links,
+            'links' => ['search' => $page],
         ];
     }
 }

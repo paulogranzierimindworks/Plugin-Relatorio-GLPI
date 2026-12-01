@@ -9,7 +9,7 @@
  * -------------------------------------------------------------------------
  */
 
-use GlpiPlugin\Relatorioglpicomercial\Menu;
+use GlpiPlugin\Relatorioglpicomercial\TransmissionGroupMenu;
 use GlpiPlugin\Relatorioglpicomercial\ReportMailer;
 use GlpiPlugin\Relatorioglpicomercial\ReportScheduler;
 use GlpiPlugin\Relatorioglpicomercial\TransmissionGroup;
@@ -77,7 +77,7 @@ if (isset($_POST['add'])) {
         TransmissionGroup::getTypeName(1),
         $_SERVER['PHP_SELF'],
         'tools',
-        Menu::class
+        TransmissionGroupMenu::class
     );
 
     $item->showForm((int) ($_GET['id'] ?? -1));

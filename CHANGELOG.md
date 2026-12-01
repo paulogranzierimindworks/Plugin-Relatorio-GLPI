@@ -4,9 +4,9 @@ Todas as mudanças relevantes deste plugin são documentadas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
-Branch: `main` (GLPI 11.x, versão atual do plugin: 3.0.0)
+Branch: `main` (GLPI 11.x, versão atual do plugin: 3.1.0)
 
-## [3.0.0] - 2026-11-30
+## [3.1.0] - 2026-12-01
 
 ### Adicionado
 - Botão **Exportar CSV** em cada tabela das telas: **Chamados** e **Horas por categoria** do Relatório por Cliente, **Horas contratadas x trabalhadas** do Relatório Geral, e **Chamados** e **Horas Categorias** do Dashboard de Chamados. O Relatório Geral e a tabela de chamados do Dashboard saem com as colunas escolhidas na tela, como o PDF (a barra de consumo fica só na tela). Os arquivos abrem direto no Excel em português (UTF-8 com BOM, separador `;`, vírgula decimal) e trazem o período no nome. Endpoints `front/report_csv.php` e `front/dashboard_csv.php`, com as mesmas permissões das telas.
@@ -20,6 +20,10 @@ Branch: `main` (GLPI 11.x, versão atual do plugin: 3.0.0)
 
 ### Alterado
 - A lógica de preferência de colunas foi extraída para `ColumnPreferences`, base comum do Dashboard (`DashboardColumns`) e do relatório geral (`GeneralReportColumns`).
+- A configuração do envio por e-mail (**Grupos de Transmissão**, `front/transmissiongroup.php`) ganhou item próprio no menu **Ferramentas**, ao lado do Relatório Comercial e do Dashboard de Chamados (`TransmissionGroupMenu`), com o botão **+** para criar grupo para quem pode editar. Saíram os acessos antigos: o ícone de chave inglesa em **Configurar > Plugins** (hook `config_page`) e a engrenagem do item Relatório Comercial. As permissões das telas não mudaram; o item do menu aparece para quem tem leitura, que antes só abria a lista pela URL.
+
+### Migração
+- Versão elevada para **3.1.0**. Nenhuma tabela ou coluna mudou; basta atualizar o plugin em **Configurar > Plugins**.
 
 ## [3.0.0] - 2026-11-27
 
@@ -38,7 +42,7 @@ Branch: `main` (GLPI 11.x, versão atual do plugin: 3.0.0)
 - Versão elevada para **3.0.0**, para o GLPI oferecer a atualização do plugin após o `db:update` do core. Nenhuma tabela ou coluna mudou.
 
 ## [2.2.1] - 2026-11-18
-
+     
 ### Corrigido
 - Aba **Relatório Comercial** do perfil: ao salvar com apenas uma permissão marcada (**Visualizar o dashboard de chamados**, **Visualizar o relatório comercial** ou **Configurar o envio automático por e-mail**), as três eram gravadas. O `Html::showCheckbox()` do GLPI envia um campo oculto `0` para cada checkbox desmarcado, e o formulário verificava apenas `isset()`; agora verifica o valor enviado. Perfis salvos antes desta versão podem estar com as três permissões e precisam ser revisados e salvos de novo.
 - Os checkboxes da aba ficam travados (`readonly`) para quem não pode editar perfis; a opção usada antes (`disabled`) não existe no GLPI e era ignorada.
