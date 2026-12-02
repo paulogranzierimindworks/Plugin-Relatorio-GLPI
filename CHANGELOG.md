@@ -4,7 +4,16 @@ Todas as mudanças relevantes deste plugin são documentadas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
-Branch: `main` (GLPI 11.x, versão atual do plugin: 3.1.1)
+Branch: `main` (GLPI 11.x, versão atual do plugin: 3.1.2)
+
+## [3.1.2] - 2026-12-02
+
+### Corrigido
+- **Horas trabalhadas e consumo** divergiam dos totais das tabelas: passam a somar as tarefas apontadas no período (data da tarefa), inclusive em chamados abertos antes dele, e deixam de contar tarefas de fora do período em chamados abertos nele. Vale para o Relatório Geral (tela, PDF e CSV), os cards do anexo PDF e o resumo dos e-mails.
+- **Relatório Geral**: clientes que só tiveram horas em chamados abertos antes do período passam a aparecer na lista, e suas horas contratadas entram no total.
+
+### Migração
+- Versão elevada para **3.1.2**. Nenhuma tabela ou coluna mudou; basta atualizar o plugin em **Configurar > Plugins**.
 
 ## [3.1.1] - 2026-12-02
 

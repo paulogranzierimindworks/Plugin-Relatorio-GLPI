@@ -484,8 +484,12 @@ class Report
      * $include_templates (filters of the "Horas por Cliente" screen — the
      * scheduled e-mails never use them).
      *
-     * With $only_with_tickets, entities without any ticket opened in the period
-     * are left out (the on-screen/PDF general report); their contracted hours
+     * Worked hours follow the same criterion as getTicketsForEntity(): the time
+     * of the tasks dated inside the period, whenever their ticket was opened, so
+     * the totals match the ticket tables.
+     *
+     * With $only_with_tickets, entities without any ticket opened or worked in
+     * the period are left out (the on-screen/PDF general report); their contracted hours
      * then do not count in the totals either. The scheduled e-mails keep the
      * default (false), so every client with a contract still gets its summary.
      *
@@ -518,25 +522,46 @@ class Report
     ): array {
         global $DB;
 
+        $start = $DB::quoteValue($date_start . ' 00:00:00');
+        $end   = $DB::quoteValue($date_end . ' 23:59:59');
+
+        // Hours per entity, only for the entities that have tickets in the period.
         $worked = [];
+
+        // 1. Worked time inside the period, by task date (whenever the ticket was opened).
         $workedIterator = $DB->request([
             'SELECT'     => [
                 'glpi_tickets.entities_id',
-                new QueryExpression('SUM(COALESCE(glpi_tickettasks.actiontime, 0)) / 3600', 'horas_trabalhadas'),
+                new QueryExpression('SUM(glpi_tickettasks.actiontime) / 3600', 'horas_trabalhadas'),
             ],
-            'FROM'       => 'glpi_tickets',
-            'LEFT JOIN'  => [
-                'glpi_tickettasks' => ['ON' => ['glpi_tickets' => 'id', 'glpi_tickettasks' => 'tickets_id']],
+            'FROM'       => 'glpi_tickettasks',
+            'INNER JOIN' => [
+                'glpi_tickets' => ['ON' => ['glpi_tickettasks' => 'tickets_id', 'glpi_tickets' => 'id']],
             ],
             'WHERE'      => [
                 'glpi_tickets.is_deleted' => 0,
-                new QueryExpression('glpi_tickets.date >= ' . $DB::quoteValue($date_start . ' 00:00:00')),
-                new QueryExpression('glpi_tickets.date <= ' . $DB::quoteValue($date_end . ' 23:59:59')),
+                new QueryExpression('glpi_tickettasks.date >= ' . $start),
+                new QueryExpression('glpi_tickettasks.date <= ' . $end),
             ],
             'GROUPBY'    => 'glpi_tickets.entities_id',
         ]);
         foreach ($workedIterator as $row) {
             $worked[(int) $row['entities_id']] = (float) $row['horas_trabalhadas'];
+        }
+
+        // 2. Entities with tickets opened in the period but no time logged in it.
+        $openedIterator = $DB->request([
+            'SELECT'  => ['entities_id'],
+            'FROM'    => 'glpi_tickets',
+            'WHERE'   => [
+                'is_deleted' => 0,
+                new QueryExpression('glpi_tickets.date >= ' . $start),
+                new QueryExpression('glpi_tickets.date <= ' . $end),
+            ],
+            'GROUPBY' => 'entities_id',
+        ]);
+        foreach ($openedIterator as $row) {
+            $worked[(int) $row['entities_id']] ??= 0.0;
         }
 
         $result = [];

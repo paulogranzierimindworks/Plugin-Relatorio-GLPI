@@ -32,7 +32,7 @@
  */
 
 /** @phpstan-ignore theCodingMachineSafe.function (safe to assume this isn't already defined) */
-define('PLUGIN_RELATORIOGLPICOMERCIAL_VERSION', '3.1.1');
+define('PLUGIN_RELATORIOGLPICOMERCIAL_VERSION', '3.1.2');
 
 // Minimal GLPI version, inclusive
 /** @phpstan-ignore theCodingMachineSafe.function (safe to assume this isn't already defined) */

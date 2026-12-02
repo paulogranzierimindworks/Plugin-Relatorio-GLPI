@@ -72,16 +72,17 @@ O nome do arquivo leva o período, ex.: `dashboard-chamados_2026-11-01_2026-11-3
 
 ### Relatório por Cliente
 
-Lista os chamados da entidade abertos no período, com tipo (Incidente /
-Requisição), situação de SLA (**Normal** ou **Violação**, quando a solução
-ocorre após o prazo de resolução), categoria, requerente, técnico, datas e
-tempo trabalhado, além do total de horas por categoria.
+Lista os chamados da entidade com tarefas apontadas no período (data da tarefa)
+**ou** abertos no período, com tipo (Incidente / Requisição), situação de SLA
+(**Normal** ou **Violação**, quando a solução ocorre após o prazo de
+resolução), categoria, requerente, técnico, datas e tempo trabalhado no
+período, além do total de horas por categoria.
 
 ### Relatório Geral
 
 Para cada entidade com contrato, mostra as horas contratadas (soma do campo
-**Número** dos contratos, que deve conter as horas como valor numérico), as horas trabalhadas (soma das tarefas dos chamados
-abertos no período) e o percentual de utilização. O percentual é colorido:
+**Número** dos contratos, que deve conter as horas como valor numérico), as horas trabalhadas (soma das tarefas
+apontadas no período, pela data da tarefa, mesmo em chamados abertos antes dele) e o percentual de utilização. O percentual é colorido:
 
 | Utilização | Cor      |
 | ---------- | -------- |
@@ -89,7 +90,7 @@ abertos no período) e o percentual de utilização. O percentual é colorido:
 | 80% a 99%  | amarelo  |
 | >= 100%    | vermelho |
 
-Só aparecem os clientes com contrato **que tiveram chamado aberto no período**.
+Só aparecem os clientes com contrato **que tiveram chamado aberto ou trabalhado no período**.
 Cliente sem chamado no período fica fora da lista e suas horas contratadas não
 entram no total nem no percentual total (mesmo comportamento do `NATURAL JOIN`
 do fluxo n8n original). Contratos com 0 hora são listados quando há chamado
