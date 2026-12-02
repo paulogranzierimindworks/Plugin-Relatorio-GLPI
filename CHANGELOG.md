@@ -4,7 +4,15 @@ Todas as mudanças relevantes deste plugin são documentadas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
-Branch: `main` (GLPI 11.x, versão atual do plugin: 3.1.0)
+Branch: `main` (GLPI 11.x, versão atual do plugin: 3.1.1)
+
+## [3.1.1] - 2026-12-02
+
+### Corrigido
+- **Relatório por Cliente (chamados e SLA)**: passa a usar o mesmo critério do Dashboard de Chamados — entram os chamados abertos no período **ou** com tarefas apontadas no período (antes só os abertos no período, e chamados de meses anteriores trabalhados no mês ficavam de fora). As horas de cada chamado são as apontadas dentro do período. Vale para a tela, PDF, CSV e e-mails.
+
+### Migração
+- Versão elevada para **3.1.1**. Nenhuma tabela ou coluna mudou; basta atualizar o plugin em **Configurar > Plugins**.
 
 ## [3.1.0] - 2026-12-01
 

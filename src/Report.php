@@ -49,6 +49,12 @@ class Report
      * Tickets of a given entity in the given period, with aggregated worked
      * time, requester and technician.
      *
+     * Same criterion as the dashboard ({@see DashboardReport::getRows()}): a
+     * ticket belongs to the period when it was opened in it OR has worked time
+     * (ticket tasks) inside it. "tempo_trabalhado_segundos" is the time logged
+     * inside the period, so a ticket opened in an earlier month only bills the
+     * hours worked in this one.
+     *
      * @return array<int, array{
      *     id: int,
      *     titulo: string,
@@ -67,6 +73,39 @@ class Report
     {
         global $DB;
 
+        $start = $DB::quoteValue($date_start . ' 00:00:00');
+        $end   = $DB::quoteValue($date_end . ' 23:59:59');
+
+        // 1. Worked time per ticket inside the period (tasks of this entity's tickets).
+        $worked = [];
+        $tasks = $DB->request([
+            'SELECT'     => [
+                'glpi_tickettasks.tickets_id',
+                new QueryExpression('SUM(glpi_tickettasks.actiontime)', 'segundos'),
+            ],
+            'FROM'       => 'glpi_tickettasks',
+            'INNER JOIN' => [
+                'glpi_tickets' => ['ON' => ['glpi_tickettasks' => 'tickets_id', 'glpi_tickets' => 'id']],
+            ],
+            'WHERE'      => [
+                'glpi_tickets.is_deleted'  => 0,
+                'glpi_tickets.entities_id' => $entities_id,
+                new QueryExpression('glpi_tickettasks.date >= ' . $start),
+                new QueryExpression('glpi_tickettasks.date <= ' . $end),
+            ],
+            'GROUPBY'    => 'glpi_tickettasks.tickets_id',
+        ]);
+        foreach ($tasks as $task) {
+            $worked[(int) $task['tickets_id']] = (int) $task['segundos'];
+        }
+
+        // 2. Tickets opened in the period or worked in it.
+        $period_sql = 'glpi_tickets.date >= ' . $start . ' AND glpi_tickets.date <= ' . $end;
+        if (!empty($worked)) {
+            $period_sql = '(' . $period_sql . ') OR glpi_tickets.id IN ('
+                . implode(',', array_map('intval', array_keys($worked))) . ')';
+        }
+
         $iterator = $DB->request([
             'SELECT'     => [
                 'glpi_tickets.id',
@@ -77,24 +116,18 @@ class Report
                 'glpi_tickets.solvedate AS data_solucao',
                 'glpi_tickets.closedate AS data_fechamento',
                 'glpi_itilcategories.completename AS categoria',
-                new QueryExpression('COALESCE(SUM(glpi_tickettasks.actiontime), 0)', 'tempo_trabalhado_segundos'),
             ],
             'FROM'       => 'glpi_tickets',
             'LEFT JOIN'  => [
                 'glpi_itilcategories' => [
                     'ON' => ['glpi_tickets' => 'itilcategories_id', 'glpi_itilcategories' => 'id'],
                 ],
-                'glpi_tickettasks'    => [
-                    'ON' => ['glpi_tickets' => 'id', 'glpi_tickettasks' => 'tickets_id'],
-                ],
             ],
             'WHERE'      => [
                 'glpi_tickets.is_deleted'  => 0,
                 'glpi_tickets.entities_id' => $entities_id,
-                new QueryExpression('glpi_tickets.date >= ' . $DB::quoteValue($date_start . ' 00:00:00')),
-                new QueryExpression('glpi_tickets.date <= ' . $DB::quoteValue($date_end . ' 23:59:59')),
+                new QueryExpression('(' . $period_sql . ')'),
             ],
-            'GROUPBY'    => 'glpi_tickets.id',
             'ORDER'      => 'glpi_tickets.date ASC',
         ]);
 
@@ -115,7 +148,7 @@ class Report
                 'data_abertura'             => $row['data_abertura'],
                 'data_solucao'              => $row['data_solucao'],
                 'data_fechamento'           => $row['data_fechamento'],
-                'tempo_trabalhado_segundos' => (int) $row['tempo_trabalhado_segundos'],
+                'tempo_trabalhado_segundos' => $worked[(int) $row['id']] ?? 0,
             ];
         }
 
