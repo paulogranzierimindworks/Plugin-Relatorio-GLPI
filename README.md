@@ -123,10 +123,10 @@ escolhido.
 
 O menu **Ferramentas > Dashboard de Chamados** (`front/dashboard.php`) abre um
 painel que segue o tema do GLPI, com filtros de entidade, período, categoria,
-status e analista (todos opcionais, exceto o período). Ele mostra:
+grupo atribuído (vários de uma vez), status e analista (todos opcionais, exceto o período). Ele mostra:
 
 - roscas de **SLA Atendimento** e **SLA Solução** (empilhadas) e rosca de **Tipo do chamado**;
-- **Horas Categorias**: horas apontadas no período por categoria;
+- **Horas Categorias**: horas apontadas no período e quantidade de chamados por categoria;
 - KPIs de status (Em Atendimento, Pendente, Fechado, Total), SLA de solução (Violado, No
   prazo) e **Média de Satisfação**;
 - tabela **Chamados**, com uma linha por chamado e analista.

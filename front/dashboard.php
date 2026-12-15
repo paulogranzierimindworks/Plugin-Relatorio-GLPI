@@ -15,6 +15,8 @@ use GlpiPlugin\Relatorioglpicomercial\DashboardReport;
 use GlpiPlugin\Relatorioglpicomercial\Report;
 use GlpiPlugin\Relatorioglpicomercial\ReportCsv;
 
+global $CFG_GLPI;
+
 Session::checkRight(Report::DASHBOARD_RIGHTNAME, READ);
 
 Html::header(DashboardMenu::getMenuName(), $_SERVER['PHP_SELF'], 'tools', DashboardMenu::class);
@@ -22,6 +24,7 @@ Html::header(DashboardMenu::getMenuName(), $_SERVER['PHP_SELF'], 'tools', Dashbo
 $filters           = DashboardReport::filtersFromRequest($_GET);
 $entities_id       = $filters['entities_id'];
 $itilcategories_id = $filters['itilcategories_id'];
+$groups_id         = $filters['groups_id'];
 $users_id_tech     = $filters['users_id_tech'];
 $status            = $filters['status'];
 $date_start        = $filters['date_start'];
@@ -44,7 +47,7 @@ echo "<form method='get' action='" . htmlescape($self_path) . "' class='row row-
 
 echo "<div class='col-12'>";
 echo "<label class='form-label'>" . __s('Entidade', 'relatorioglpicomercial') . "</label>";
-Dropdown::show('Entity', [
+$entity_rand = Dropdown::show('Entity', [
     'name'                => 'entities_id',
     'value'               => $entities_id,
     'display_emptychoice' => true,
@@ -63,11 +66,32 @@ echo "</div>";
 
 echo "<div class='col-12'>";
 echo "<label class='form-label'>" . __s('Categoria', 'relatorioglpicomercial') . "</label>";
-Dropdown::show('ITILCategory', [
-    'name'                => 'itilcategories_id',
-    'value'               => $itilcategories_id,
-    'display_emptychoice' => true,
-]);
+echo "<span id='relatorioglpicomercial_category'>";
+DashboardReport::showCategoryDropdown($entities_id, $itilcategories_id);
+echo "</span>";
+// Reloads the category list when the entity changes, so it only offers the
+// categories of the selected entity.
+Ajax::updateItemOnSelectEvent(
+    'dropdown_entities_id' . $entity_rand,
+    'relatorioglpicomercial_category',
+    $CFG_GLPI['root_doc'] . '/plugins/relatorioglpicomercial/ajax/dashboard_categories.php',
+    ['entities_id' => '__VALUE__']
+);
+echo "</div>";
+
+echo "<div class='col-12' style='min-width: 260px;'>";
+echo "<label class='form-label'>" . __s('Grupo', 'relatorioglpicomercial') . "</label>";
+echo "<div id='relatorioglpicomercial_group'>";
+DashboardReport::showGroupDropdown($entities_id, $groups_id);
+echo "</div>";
+// Reloads the group list when the entity changes, so it only offers the
+// groups of the selected entity.
+Ajax::updateItemOnSelectEvent(
+    'dropdown_entities_id' . $entity_rand,
+    'relatorioglpicomercial_group',
+    $CFG_GLPI['root_doc'] . '/plugins/relatorioglpicomercial/ajax/dashboard_groups.php',
+    ['entities_id' => '__VALUE__']
+);
 echo "</div>";
 
 echo "<div class='col-12'>";

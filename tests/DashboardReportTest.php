@@ -131,15 +131,19 @@ class DashboardReportTest extends TestCase
             $this->row(['id' => 2, 'categoria' => 'Servidores', 'periodo_segundos' => 1800]),
             $this->row(['id' => 3, 'categoria' => 'DBA', 'periodo_segundos' => 5400]),
             $this->row(['id' => 4, 'categoria' => 'Sem horas', 'periodo_segundos' => 0]),
+            // Same ticket again: its hours add up, but it counts once.
+            $this->row(['id' => 3, 'categoria' => 'DBA', 'periodo_segundos' => 600]),
         ];
 
+        $summary = DashboardReport::summarize($rows);
         $this->assertSame(
             [
-                ['categoria' => 'Servidores', 'segundos' => 1800],
-                ['categoria' => 'DBA', 'segundos' => 9000],
+                ['categoria' => 'Servidores', 'segundos' => 1800, 'chamados' => 1],
+                ['categoria' => 'DBA', 'segundos' => 9600, 'chamados' => 2],
             ],
-            DashboardReport::summarize($rows)['categorias']
+            $summary['categorias']
         );
+        $this->assertSame(3, $summary['total_chamados_categorias']);
     }
 
     public function testSummarizeOfNoRows(): void
@@ -218,12 +222,23 @@ class DashboardReportTest extends TestCase
         $this->assertSame(3, $filters['entities_id']);
         $this->assertSame(0, $filters['itilcategories_id']);
         $this->assertSame(0, $filters['users_id_tech']);
+        $this->assertSame([], $filters['groups_id']);
         $this->assertSame('', $filters['status'], 'unknown status groups are dropped');
         $this->assertSame('2026-09-01', $filters['date_start']);
         $this->assertSame('2026-09-30', $filters['date_end']);
 
         $this->assertSame('pendente', DashboardReport::filtersFromRequest(['status' => 'pendente'])['status']);
         $this->assertSame(date('Y-m-01'), DashboardReport::filtersFromRequest([])['date_start']);
+    }
+
+    public function testFiltersFromRequestKeepsValidGroups(): void
+    {
+        $this->assertSame(
+            [4, 7],
+            DashboardReport::filtersFromRequest(['groups_id' => ['4', 'abc', '0', '-2', '7', '4', ['9']]])['groups_id']
+        );
+        $this->assertSame([5], DashboardReport::filtersFromRequest(['groups_id' => '5'])['groups_id']);
+        $this->assertSame([], DashboardReport::filtersFromRequest(['groups_id' => ''])['groups_id']);
     }
 
     public function testSeriesComputesPercentagesAndColors(): void

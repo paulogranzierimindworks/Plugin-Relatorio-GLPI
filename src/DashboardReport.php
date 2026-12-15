@@ -56,7 +56,7 @@ class DashboardReport
      * current month).
      *
      * @param array<string, mixed> $input usually $_GET
-     * @return array{entities_id: int, itilcategories_id: int, users_id_tech: int, status: string, date_start: string, date_end: string}
+     * @return array{entities_id: int, itilcategories_id: int, groups_id: list<int>, users_id_tech: int, status: string, date_start: string, date_end: string}
      */
     public static function filtersFromRequest(array $input): array
     {
@@ -65,11 +65,77 @@ class DashboardReport
         return [
             'entities_id'       => (int) ($input['entities_id'] ?? 0),
             'itilcategories_id' => (int) ($input['itilcategories_id'] ?? 0),
+            'groups_id'         => self::sanitizeIds($input['groups_id'] ?? []),
             'users_id_tech'     => (int) ($input['users_id_tech'] ?? 0),
             'status'            => isset(self::STATUS_GROUPS[$status]) ? $status : '',
             'date_start'        => (string) ($input['date_start'] ?? date('Y-m-01')),
             'date_end'          => (string) ($input['date_end'] ?? date('Y-m-d')),
         ];
+    }
+
+    /**
+     * Category dropdown of the filter form, listing only the categories
+     * visible in the selected entity (its own, its sub-entities' and the
+     * recursive ones of its parents), the same scope the report uses for
+     * tickets. With no entity it keeps the active entities of the session.
+     */
+    public static function showCategoryDropdown(int $entities_id, int $itilcategories_id): void
+    {
+        $options = [
+            'name'                => 'itilcategories_id',
+            'value'               => $itilcategories_id,
+            'display_emptychoice' => true,
+        ];
+
+        if ($entities_id > 0 && \Session::haveAccessToEntity($entities_id)) {
+            $options['entity']      = $entities_id;
+            $options['entity_sons'] = true;
+        }
+
+        \Dropdown::show('ITILCategory', $options);
+    }
+
+    /**
+     * Multiple-choice group dropdown of the filter form, listing only the
+     * groups visible in the selected entity (its own, its sub-entities' and
+     * the recursive ones of its parents), like the category dropdown. With no
+     * entity it keeps the active entities of the session.
+     *
+     * @param list<int> $groups_id selected groups
+     */
+    public static function showGroupDropdown(int $entities_id, array $groups_id): void
+    {
+        $options = [
+            'name'     => 'groups_id[]',
+            'value'    => $groups_id,
+            'multiple' => true,
+            'width'    => '100%',
+        ];
+
+        if ($entities_id > 0 && \Session::haveAccessToEntity($entities_id)) {
+            $options['entity']      = $entities_id;
+            $options['entity_sons'] = true;
+        }
+
+        \Dropdown::show('Group', $options);
+    }
+
+    /**
+     * Positive, unique ids of a request value (array or scalar); anything
+     * else is dropped.
+     *
+     * @return list<int>
+     */
+    public static function sanitizeIds(mixed $value): array
+    {
+        $ids = [];
+        foreach ((array) $value as $id) {
+            if (is_scalar($id) && (int) $id > 0) {
+                $ids[(int) $id] = (int) $id;
+            }
+        }
+
+        return array_values($ids);
     }
 
     public static function typeLabel(int $type): string
@@ -155,6 +221,7 @@ class DashboardReport
      *     date_start: string,
      *     date_end: string,
      *     itilcategories_id?: int,
+     *     groups_id?: list<int>,
      *     status?: string,
      *     users_id_tech?: int,
      * } $params
@@ -200,7 +267,8 @@ class DashboardReport
 
         $entities_id       = (int) ($params['entities_id'] ?? 0);
         $itilcategories_id = (int) ($params['itilcategories_id'] ?? 0);
-        $users_id_tech     = (int) ($params['users_id_tech'] ?? 0);
+        $groups_id         = self::sanitizeIds($params['groups_id'] ?? []);
+        $users_id_tech    = (int) ($params['users_id_tech'] ?? 0);
         $status_group      = (string) ($params['status'] ?? '');
         $start             = $params['date_start'] . ' 00:00:00';
         $end               = $params['date_end'] . ' 23:59:59';
@@ -252,6 +320,14 @@ class DashboardReport
         }
         if (isset(self::STATUS_GROUPS[$status_group])) {
             $where['glpi_tickets.status'] = self::STATUS_GROUPS[$status_group];
+        }
+        if (!empty($groups_id)) {
+            // Tickets assigned (type 2) to any of the selected groups.
+            $where[] = new QueryExpression(
+                'glpi_tickets.id IN (SELECT glpi_groups_tickets.tickets_id FROM glpi_groups_tickets'
+                . ' WHERE glpi_groups_tickets.type = 2 AND glpi_groups_tickets.groups_id IN ('
+                . implode(',', array_map('intval', $groups_id)) . '))'
+            );
         }
 
         $select = [
@@ -470,7 +546,8 @@ class DashboardReport
      *     sla: array<string, int>,
      *     sla_atendimento: array<string, int>,
      *     tipos: array<string, int>,
-     *     categorias: list<array{categoria: string, segundos: int}>,
+     *     categorias: list<array{categoria: string, segundos: int, chamados: int}>,
+     *     total_chamados_categorias: int,
      *     total_periodo_segundos: int,
      * }
      */
@@ -488,6 +565,7 @@ class DashboardReport
         $sla_atendimento = $empty_sla;
         $tipos = [];
         $categorias = [];
+        $categorias_chamados = [];
         $total_periodo = 0;
         $notas = [];
         $summary = [
@@ -502,6 +580,7 @@ class DashboardReport
             $total_periodo += $periodo;
             if ($periodo > 0) {
                 $categorias[$row['categoria']] = ($categorias[$row['categoria']] ?? 0) + $periodo;
+                $categorias_chamados[$row['categoria']][$row['id']] = true;
             }
 
             if (isset($seen[$row['id']])) {
@@ -532,8 +611,15 @@ class DashboardReport
         }
 
         $categorias_list = [];
+        $total_chamados_categorias = 0;
         foreach ($categorias as $categoria => $segundos) {
-            $categorias_list[] = ['categoria' => (string) $categoria, 'segundos' => $segundos];
+            $chamados = count($categorias_chamados[$categoria]);
+            $total_chamados_categorias += $chamados;
+            $categorias_list[] = [
+                'categoria' => (string) $categoria,
+                'segundos'  => $segundos,
+                'chamados'  => $chamados,
+            ];
         }
         usort($categorias_list, static function (array $a, array $b): int {
             return [$a['segundos'], $a['categoria']] <=> [$b['segundos'], $b['categoria']];
@@ -547,6 +633,7 @@ class DashboardReport
             'sla_atendimento'        => array_filter($sla_atendimento, static fn (int $count): bool => $count > 0),
             'tipos'                  => $tipos,
             'categorias'             => $categorias_list,
+            'total_chamados_categorias' => $total_chamados_categorias,
             'total_periodo_segundos' => $total_periodo,
         ];
     }

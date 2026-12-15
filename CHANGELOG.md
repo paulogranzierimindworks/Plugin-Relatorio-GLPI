@@ -4,7 +4,19 @@ Todas as mudanças relevantes deste plugin são documentadas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
-Branch: `main` (GLPI 11.x, versão atual do plugin: 3.1.2)
+Branch: `main` (GLPI 11.x, versão atual do plugin: 3.2.0)
+
+## [3.2.0] - 2026-12-15
+
+### Adicionado
+- **Dashboard de Chamados > filtro Grupo**: novo filtro de múltipla escolha que mostra os chamados atribuídos a qualquer um dos grupos selecionados. A lista oferece só os grupos da entidade selecionada (dela, das subentidades e os recursivos das entidades-pai) e é recarregada ao trocar a entidade (endpoint `ajax/dashboard_groups.php`). O filtro vale também para o CSV e o PDF.
+- **Dashboard de Chamados > Horas Categorias**: nova coluna **Chamados** com a quantidade de chamados com horas apontadas no período em cada categoria, e o total no rodapé. Vale para a tela, o CSV e o PDF.
+
+### Corrigido
+- **Dashboard de Chamados > filtro Categoria**: passa a listar só as categorias da entidade selecionada (dela, das subentidades e as recursivas das entidades-pai), em vez das categorias de todas as entidades. A lista é recarregada ao trocar a entidade (endpoint `ajax/dashboard_categories.php`).
+
+### Migração
+- Versão elevada para **3.2.0**. Nenhuma tabela ou coluna mudou; basta atualizar o plugin em **Configurar > Plugins**.
 
 ## [3.1.2] - 2026-12-02
 

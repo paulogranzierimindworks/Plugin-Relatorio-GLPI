@@ -51,6 +51,7 @@
    .rgc-table tfoot td { background: var(--rgc-head); font-weight: 700; }
    .rgc-cats td, .rgc-cats th { text-align: left; }
    .rgc-cats td:last-child, .rgc-cats th:last-child { text-align: center; white-space: nowrap; }
+   .rgc-cats .rgc-num { text-align: center; white-space: nowrap; }
    .rgc-tickets-wrap { overflow-x: auto; }
    .rgc-tickets td { text-align: center; vertical-align: middle; }
    .rgc-tickets td.rgc-left { text-align: left; }
@@ -140,6 +141,7 @@
                <thead>
                   <tr>
                      <th>{{ __('Categoria', 'relatorioglpicomercial') }}</th>
+                     <th class="rgc-num">{{ __('Chamados', 'relatorioglpicomercial') }}</th>
                      <th>{{ __('Total Horas', 'relatorioglpicomercial') }}</th>
                   </tr>
                </thead>
@@ -147,17 +149,19 @@
                   {% for categoria in categorias %}
                      <tr>
                         <td>{{ categoria.categoria }}</td>
+                        <td class="rgc-num">{{ categoria.chamados }}</td>
                         <td>{{ categoria.tempo_fmt }}</td>
                      </tr>
                   {% else %}
                      <tr>
-                        <td colspan="2" class="rgc-empty">{{ __('Nenhuma hora apontada no período.', 'relatorioglpicomercial') }}</td>
+                        <td colspan="3" class="rgc-empty">{{ __('Nenhuma hora apontada no período.', 'relatorioglpicomercial') }}</td>
                      </tr>
                   {% endfor %}
                </tbody>
                <tfoot>
                   <tr>
                      <td>{{ __('Total', 'relatorioglpicomercial') }}</td>
+                     <td class="rgc-num">{{ total_chamados_categorias }}</td>
                      <td style="text-align: center">{{ total_periodo_fmt }}</td>
                   </tr>
                </tfoot>

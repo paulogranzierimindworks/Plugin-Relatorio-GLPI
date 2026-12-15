@@ -110,6 +110,7 @@ class DashboardRenderer
             'sla_series'          => self::series($summary['sla'], self::SLA_COLORS),
             'tipo_series'         => self::series($summary['tipos'], self::TYPE_COLORS),
             'categorias'          => $categorias,
+            'total_chamados_categorias' => $summary['total_chamados_categorias'],
             'total_periodo_fmt'   => ReportRenderer::formatSeconds($summary['total_periodo_segundos']),
             'date_start_fmt'      => ReportRenderer::formatDate($date_start),
             'date_end_fmt'        => ReportRenderer::formatDate($date_end),
