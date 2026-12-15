@@ -142,6 +142,7 @@
          <thead>
             <tr>
                <th>{{ __('Categoria', 'relatorioglpicomercial') }}</th>
+               <th class="text-end">{{ __('Chamados', 'relatorioglpicomercial') }}</th>
                <th class="text-end">{{ __('Horas', 'relatorioglpicomercial') }}</th>
             </tr>
          </thead>
@@ -149,11 +150,12 @@
             {% for category in categories %}
                <tr>
                   <td>{{ category.categoria }}</td>
+                  <td class="text-end text-nowrap">{{ category.chamados }}</td>
                   <td class="text-end text-nowrap">{{ category.tempo_total_formatado }}</td>
                </tr>
             {% else %}
                <tr>
-                  <td colspan="2" class="text-center text-secondary py-4">
+                  <td colspan="3" class="text-center text-secondary py-4">
                      {{ __('Nenhuma categoria no período.', 'relatorioglpicomercial') }}
                   </td>
                </tr>

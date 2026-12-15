@@ -195,19 +195,25 @@ class Report
      * n8n flow).
      *
      * @param array<int, array{categoria: string, tempo_trabalhado_segundos: int}> $tickets
-     * @return array<int, array{categoria: string, tempo_total_segundos: int}>
+     * @return array<int, array{categoria: string, tempo_total_segundos: int, chamados: int}>
      */
     public static function getHoursByCategory(array $tickets): array
     {
         $byCategory = [];
+        $countByCategory = [];
         foreach ($tickets as $ticket) {
             $categoria = $ticket['categoria'];
             $byCategory[$categoria] = ($byCategory[$categoria] ?? 0) + $ticket['tempo_trabalhado_segundos'];
+            $countByCategory[$categoria] = ($countByCategory[$categoria] ?? 0) + 1;
         }
 
         $result = [];
         foreach ($byCategory as $categoria => $segundos) {
-            $result[] = ['categoria' => $categoria, 'tempo_total_segundos' => $segundos];
+            $result[] = [
+                'categoria'            => (string) $categoria,
+                'tempo_total_segundos' => $segundos,
+                'chamados'             => $countByCategory[$categoria],
+            ];
         }
 
         return $result;

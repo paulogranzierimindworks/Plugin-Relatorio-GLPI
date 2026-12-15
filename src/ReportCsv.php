@@ -80,11 +80,19 @@ class ReportCsv
     {
         $rows = [];
         foreach ($data['categories'] as $category) {
-            $rows[] = [(string) $category['categoria'], (string) $category['tempo_total_formatado']];
+            $rows[] = [
+                (string) $category['categoria'],
+                (string) $category['chamados'],
+                (string) $category['tempo_total_formatado'],
+            ];
         }
 
         return [
-            'headers' => [__('Categoria', 'relatorioglpicomercial'), __('Horas', 'relatorioglpicomercial')],
+            'headers' => [
+                __('Categoria', 'relatorioglpicomercial'),
+                __('Chamados', 'relatorioglpicomercial'),
+                __('Horas', 'relatorioglpicomercial'),
+            ],
             'rows'    => $rows,
         ];
     }

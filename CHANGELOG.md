@@ -4,7 +4,15 @@ Todas as mudanças relevantes deste plugin são documentadas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue o [SemVer](https://semver.org/lang/pt-BR/).
 
-Branch: `main` (GLPI 11.x, versão atual do plugin: 3.2.0)
+Branch: `main` (GLPI 11.x, versão atual do plugin: 3.3.0)
+
+## [3.3.0] - 2026-12-15
+
+### Adicionado
+- **Relatório por Cliente > Horas por categoria** (tela, CSV, PDF e anexo comercial dos e-mails): nova coluna **Chamados** com a quantidade de chamados do cliente em cada categoria, e o total no rodapé do PDF.
+
+### Migração
+- Versão elevada para **3.3.0**. Nenhuma tabela ou coluna mudou; basta atualizar o plugin em **Configurar > Plugins**.
 
 ## [3.2.0] - 2026-12-15
 
